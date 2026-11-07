@@ -1,5 +1,7 @@
 export type Level = 1 | 2 | 3
 
+export type Timeframe = '1m' | '3m' | '6m' | '12m'
+
 export type Pastel = {
   name: string
   bg: string
@@ -9,18 +11,23 @@ export type Pastel = {
 export type Resolution = {
   id: string
   text: string
+  title: string
   pastel: Pastel
   x: number
   y: number
   level: Level | null
+  timeframe: Timeframe | null
+  completed: boolean
+  notes: string
+  checkIns: number
 }
 
 export const PASTELS: Pastel[] = [
-  { name: 'Sauge', bg: '#E3ECE1', ink: '#3F5A3C' },
-  { name: 'Lavande', bg: '#E8E4F1', ink: '#4F4570' },
-  { name: 'Blush', bg: '#F4E3DF', ink: '#7A4A40' },
-  { name: 'Ciel', bg: '#E0EAF3', ink: '#3A5570' },
-  { name: 'Ambre', bg: '#F5ECD8', ink: '#6E5626' },
+  { name: 'Soft Sage', bg: 'var(--color-sage)', ink: 'var(--color-sage-ink)' },
+  { name: 'Muted Lavender', bg: 'var(--color-lavender)', ink: 'var(--color-lavender-ink)' },
+  { name: 'Warm Blush', bg: 'var(--color-blush)', ink: 'var(--color-blush-ink)' },
+  { name: 'Sky Mist', bg: 'var(--color-sky)', ink: 'var(--color-sky-ink)' },
+  { name: 'Pale Amber', bg: 'var(--color-amber)', ink: 'var(--color-amber-ink)' },
 ]
 
 export const LEVELS: { level: Level; title: string; label: string; legend: string }[] = [
@@ -29,8 +36,19 @@ export const LEVELS: { level: Level; title: string; label: string; legend: strin
   { level: 3, title: 'Niveau 3', label: 'Bonus / Souhait', legend: "Si vous avez du temps & de l'énergie" },
 ]
 
+export const TIMEFRAMES: { value: Timeframe; label: string; checkIns: number }[] = [
+  { value: '1m', label: '1 mois', checkIns: 4 },
+  { value: '3m', label: '3 mois', checkIns: 12 },
+  { value: '6m', label: '6 mois', checkIns: 24 },
+  { value: '12m', label: "Toute l'année", checkIns: 48 },
+]
+
 export function levelLabel(level: Level) {
   return LEVELS.find((l) => l.level === level)?.label ?? ''
+}
+
+export function timeframeInfo(timeframe: Timeframe | null) {
+  return TIMEFRAMES.find((t) => t.value === timeframe) ?? TIMEFRAMES[3]
 }
 
 export type Advice = {
@@ -39,9 +57,10 @@ export type Advice = {
   solution: string
 }
 
-const ADVICE_LIBRARY: { keywords: string[]; advice: Advice }[] = [
+const ADVICE_LIBRARY: { keywords: string[]; title: string; advice: Advice }[] = [
   {
-    keywords: ['sport', 'courir', 'run', 'gym', 'muscu', 'yoga', 'marche', 'vélo', 'forme', 'fitness', 'exercise'],
+    keywords: ['sport', 'courir', 'course', '5km', 'run', 'gym', 'muscu', 'yoga', 'marche', 'vélo', 'forme', 'fitness'],
+    title: 'Routine sportive',
     advice: {
       microAction: 'Bloquez trois créneaux de 20 minutes dans votre agenda et préparez vos affaires la veille au soir.',
       obstacle: 'La fatigue en fin de journée fait sauter les séances prévues.',
@@ -50,6 +69,7 @@ const ADVICE_LIBRARY: { keywords: string[]; advice: Advice }[] = [
   },
   {
     keywords: ['lire', 'livre', 'lecture', 'read', 'book'],
+    title: 'Rituel de lecture',
     advice: {
       microAction: 'Lisez 10 pages chaque soir avant de toucher votre téléphone.',
       obstacle: 'Le scroll sur écran remplace naturellement le temps de lecture.',
@@ -57,7 +77,8 @@ const ADVICE_LIBRARY: { keywords: string[]; advice: Advice }[] = [
     },
   },
   {
-    keywords: ['argent', 'épargn', 'econom', 'économ', 'budget', 'save', 'money', 'invest'],
+    keywords: ['argent', 'épargn', 'econom', 'économ', 'budget', 'save', 'money', 'invest', 'voyage'],
+    title: 'Épargne & budget',
     advice: {
       microAction: 'Programmez un virement automatique de 5 % de vos revenus le jour de la paie.',
       obstacle: 'Les petites dépenses impulsives grignotent silencieusement le budget.',
@@ -65,7 +86,8 @@ const ADVICE_LIBRARY: { keywords: string[]; advice: Advice }[] = [
     },
   },
   {
-    keywords: ['méditer', 'medit', 'stress', 'calme', 'mental', 'respir'],
+    keywords: ['méditer', 'médit', 'medit', 'stress', 'calme', 'mental', 'respir'],
+    title: 'Pleine conscience',
     advice: {
       microAction: 'Pratiquez 5 minutes de respiration guidée juste après votre café du matin.',
       obstacle: "On abandonne dès qu'une séance semble « ratée » ou agitée.",
@@ -74,6 +96,7 @@ const ADVICE_LIBRARY: { keywords: string[]; advice: Advice }[] = [
   },
   {
     keywords: ['manger', 'alimentation', 'sucre', 'cuisine', 'healthy', 'eat', 'eau', 'boire'],
+    title: 'Alimentation saine',
     advice: {
       microAction: 'Préparez deux repas maison le dimanche pour le début de semaine.',
       obstacle: 'Le manque de temps en semaine pousse vers les plats rapides.',
@@ -81,7 +104,8 @@ const ADVICE_LIBRARY: { keywords: string[]; advice: Advice }[] = [
     },
   },
   {
-    keywords: ['apprendre', 'langue', 'anglais', 'espagnol', 'japonais', 'learn', 'cours', 'code'],
+    keywords: ['apprendre', 'langue', 'anglais', 'espagnol', 'japonais', 'learn', 'cours', 'code', 'design'],
+    title: 'Apprentissage continu',
     advice: {
       microAction: 'Consacrez 15 minutes par jour à la même heure, ancrées à une habitude existante.',
       obstacle: 'La progression paraît lente et la motivation retombe après quelques semaines.',
@@ -96,8 +120,18 @@ const DEFAULT_ADVICE: Advice = {
   solution: 'Reformulez-le en comportement observable : quand, où, et combien de temps.',
 }
 
-export function getAdvice(text: string): Advice {
+function matchLibrary(text: string) {
   const lower = text.toLowerCase()
-  const match = ADVICE_LIBRARY.find((entry) => entry.keywords.some((k) => lower.includes(k)))
-  return match?.advice ?? DEFAULT_ADVICE
+  return ADVICE_LIBRARY.find((entry) => entry.keywords.some((k) => lower.includes(k)))
+}
+
+export function getAdvice(text: string): Advice {
+  return matchLibrary(text)?.advice ?? DEFAULT_ADVICE
+}
+
+export function summarizeTitle(text: string) {
+  const match = matchLibrary(text)
+  if (match) return match.title
+  const words = text.trim().split(/\s+/).slice(0, 3).join(' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
