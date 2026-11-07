@@ -1,0 +1,146 @@
+'use client'
+
+import { useState } from 'react'
+import { motion, LayoutGroup } from 'motion/react'
+import { GripVertical, Sparkles } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { LEVELS, type Level, type Resolution } from '@/lib/resolutions'
+import { GhostButton } from './ghost-button'
+
+type StepRateProps = {
+  resolutions: Resolution[]
+  onAssign: (id: string, level: Level | null) => void
+  onGenerate: () => void
+}
+
+export function StepRate({ resolutions, onAssign, onGenerate }: StepRateProps) {
+  const [dragOver, setDragOver] = useState<Level | 'pool' | null>(null)
+  const unassigned = resolutions.filter((r) => r.level === null)
+  const allAssigned = unassigned.length === 0
+
+  function dropHandlers(target: Level | 'pool') {
+    return {
+      onDragOver: (e: React.DragEvent) => {
+        e.preventDefault()
+        setDragOver(target)
+      },
+      onDragLeave: () => setDragOver(null),
+      onDrop: (e: React.DragEvent) => {
+        e.preventDefault()
+        const id = e.dataTransfer.getData('text/plain')
+        if (id) onAssign(id, target === 'pool' ? null : target)
+        setDragOver(null)
+      },
+    }
+  }
+
+  return (
+    <section className="flex flex-col">
+      <header className="text-center">
+        <h2 className="text-balance font-serif text-4xl tracking-tight text-neutral-950 sm:text-5xl">
+          Évaluer l&apos;importance de vos résolutions
+        </h2>
+        <p className="mt-4 text-sm text-neutral-400">Glissez chaque résolution, ou choisissez un niveau d&apos;un clic.</p>
+      </header>
+
+      <LayoutGroup>
+        <div
+          {...dropHandlers('pool')}
+          className={cn(
+            'mx-auto mt-12 flex min-h-20 w-full max-w-3xl flex-wrap items-center justify-center gap-3 rounded-3xl p-4 transition-colors',
+            dragOver === 'pool' && 'bg-neutral-50',
+          )}
+        >
+          {unassigned.length === 0 ? (
+            <p className="text-sm text-neutral-300">Toutes vos résolutions sont classées.</p>
+          ) : (
+            unassigned.map((r) => <RatePill key={r.id} resolution={r} onAssign={onAssign} />)
+          )}
+        </div>
+
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {LEVELS.map((col) => {
+            const items = resolutions.filter((r) => r.level === col.level)
+            return (
+              <div
+                key={col.level}
+                {...dropHandlers(col.level)}
+                className={cn(
+                  'flex min-h-72 flex-col rounded-3xl bg-neutral-50/70 p-6 transition-all duration-300',
+                  dragOver === col.level && 'bg-neutral-100 ring-1 ring-neutral-300',
+                )}
+              >
+                <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">{col.title}</p>
+                <h3 className="mt-2 text-lg font-medium text-neutral-900">{col.label}</h3>
+                <p className="mt-1 text-sm text-neutral-400">{col.legend}</p>
+                <div className="mt-6 flex flex-col items-start gap-2.5">
+                  {items.map((r) => (
+                    <RatePill key={r.id} resolution={r} onAssign={onAssign} />
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </LayoutGroup>
+
+      <div className="mt-12 flex flex-col items-center gap-3">
+        <GhostButton variant="fill" size="lg" onClick={onGenerate} disabled={!allAssigned}>
+          <Sparkles className="size-4" aria-hidden />
+          Générer les conseils IA
+        </GhostButton>
+        {!allAssigned && (
+          <p className="text-xs text-neutral-400">
+            {unassigned.length} résolution{unassigned.length > 1 ? 's' : ''} à classer
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function RatePill({
+  resolution,
+  onAssign,
+}: {
+  resolution: Resolution
+  onAssign: (id: string, level: Level | null) => void
+}) {
+  return (
+    <motion.div
+      layout
+      layoutId={resolution.id}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      draggable
+      onDragStartCapture={(e: React.DragEvent) => {
+        e.dataTransfer.setData('text/plain', resolution.id)
+        e.dataTransfer.effectAllowed = 'move'
+      }}
+      className="group flex max-w-full cursor-grab items-center gap-2 rounded-full py-2 pl-2.5 pr-2 text-sm font-medium active:cursor-grabbing"
+      style={{ backgroundColor: resolution.pastel.bg, color: resolution.pastel.ink }}
+    >
+      <GripVertical className="size-3.5 shrink-0 opacity-40" aria-hidden />
+      <span className="truncate">{resolution.text}</span>
+      <span className="ml-1 flex shrink-0 items-center gap-0.5" role="group" aria-label="Choisir un niveau">
+        {LEVELS.map((l) => {
+          const active = resolution.level === l.level
+          return (
+            <button
+              key={l.level}
+              type="button"
+              onClick={() => onAssign(resolution.id, active ? null : l.level)}
+              aria-pressed={active}
+              aria-label={`${l.title} : ${l.label}`}
+              className={cn(
+                'flex size-6 items-center justify-center rounded-full text-[11px] tabular-nums transition-all duration-200',
+                active ? 'bg-white/90 text-neutral-900' : 'opacity-50 hover:bg-white/60 hover:opacity-100',
+              )}
+            >
+              {l.level}
+            </button>
+          )
+        })}
+      </span>
+    </motion.div>
+  )
+}
