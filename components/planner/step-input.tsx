@@ -1,25 +1,93 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Plus, X } from 'lucide-react'
 import type { Resolution } from '@/lib/resolutions'
 import { GhostButton } from './ghost-button'
 
+const IDEAS = ['Lire 15 min par jour', 'Apprendre les bases du design', 'Courir un 5km', 'Méditer 5 min chaque matin']
+
+const PILL_HALF_WIDTH = 140
+const PILL_HALF_HEIGHT = 28
+const FLOATING_BUTTON_ZONE = 104
+
+type Position = { x: number; y: number }
+
 type StepInputProps = {
   resolutions: Resolution[]
-  onAdd: (text: string) => void
+  onAdd: (text: string, position: Position) => void
   onRemove: (id: string) => void
   onContinue: () => void
 }
 
+function visiblePosition(container: HTMLElement, existing: Resolution[]): Position {
+  let rect = container.getBoundingClientRect()
+  const visibleTop = Math.max(rect.top, 0)
+  const visibleBottom = Math.min(rect.bottom, window.innerHeight - FLOATING_BUTTON_ZONE)
+
+  if (visibleBottom - visibleTop < PILL_HALF_HEIGHT * 3) {
+    container.scrollIntoView({ block: 'center' })
+    rect = container.getBoundingClientRect()
+  }
+
+  const top = Math.max(rect.top, 0) - rect.top + PILL_HALF_HEIGHT
+  const bottom = Math.min(rect.bottom, window.innerHeight - FLOATING_BUTTON_ZONE) - rect.top - PILL_HALF_HEIGHT
+  const minY = (top / rect.height) * 100
+  const maxY = Math.max(minY, (bottom / rect.height) * 100)
+  const padX = Math.min(PILL_HALF_WIDTH, rect.width / 2)
+  const minX = (padX / rect.width) * 100
+  const maxX = 100 - minX
+
+  let best = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }
+  let bestDistance = -1
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const candidate = { x: minX + Math.random() * (maxX - minX), y: minY + Math.random() * (maxY - minY) }
+    const nearest = existing.reduce(
+      (min, r) => Math.min(min, Math.hypot((r.x - candidate.x) * 1.6, r.y - candidate.y)),
+      Infinity,
+    )
+    if (nearest > bestDistance) {
+      bestDistance = nearest
+      best = candidate
+    }
+  }
+  return best
+}
+
+function RotatingPlaceholder() {
+  const [index, setIndex] = useState(0)
+
+  useEffect(() => {
+    const id = window.setInterval(() => setIndex((i) => (i + 1) % IDEAS.length), 2800)
+    return () => window.clearInterval(id)
+  }, [])
+
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 flex items-center text-sm text-neutral-400">
+      <AnimatePresence mode="wait">
+        <motion.span
+          key={index}
+          initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          exit={{ opacity: 0, y: -8, filter: 'blur(3px)' }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {`Ex. ${IDEAS[index]}…`}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  )
+}
+
 export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInputProps) {
   const [value, setValue] = useState('')
+  const canvasRef = useRef<HTMLDivElement>(null)
 
   function submit() {
     const text = value.trim()
-    if (!text) return
-    onAdd(text)
+    if (!text || !canvasRef.current) return
+    onAdd(text, visiblePosition(canvasRef.current, resolutions))
     setValue('')
   }
 
@@ -27,11 +95,13 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
     <section className="flex flex-col items-center">
       <header className="text-center">
         <h2 className="font-serif text-4xl tracking-tight text-neutral-950 sm:text-5xl">Écrivez vos résolutions</h2>
-        <p className="mt-4 text-sm text-neutral-400">Focus on 1 to 3 main goals for high success.</p>
+        <p id="resolution-hint" className="mt-4 text-sm text-neutral-400">
+          Recommandé : 1-2 prioritaires, 2 importantes, 3 secondaires.
+        </p>
       </header>
 
       <form
-        className="mt-12 flex w-full max-w-xl items-center gap-2 rounded-full bg-neutral-50 p-1.5 pl-6 ring-1 ring-neutral-200/70 transition-shadow focus-within:ring-neutral-900/30"
+        className="mt-10 flex w-full max-w-xl items-center gap-2 rounded-full bg-neutral-50 p-1.5 pl-6 ring-1 ring-neutral-200/70 transition-shadow duration-300 ease-in-out focus-within:ring-neutral-900/30"
         onSubmit={(e) => {
           e.preventDefault()
           submit()
@@ -40,18 +110,21 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
         <label htmlFor="resolution" className="sr-only">
           Nouvelle résolution
         </label>
-        <input
-          id="resolution"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.preventDefault()
-          }}
-          placeholder="Courir deux fois par semaine…"
-          autoComplete="off"
-          maxLength={80}
-          className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
-        />
+        <div className="relative min-w-0 flex-1">
+          {!value && <RotatingPlaceholder />}
+          <input
+            id="resolution"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229)) e.preventDefault()
+            }}
+            aria-describedby="resolution-hint"
+            autoComplete="off"
+            maxLength={80}
+            className="relative w-full bg-transparent py-2.5 text-sm text-neutral-900 focus:outline-none"
+          />
+        </div>
         <GhostButton type="submit" variant="fill" disabled={!value.trim()}>
           <Plus className="size-4" aria-hidden />
           Ajouter
@@ -59,7 +132,8 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
       </form>
 
       <div
-        className="relative mt-10 h-[22rem] w-full overflow-hidden rounded-3xl sm:h-[26rem]"
+        ref={canvasRef}
+        className="relative mt-8 h-[min(26rem,52dvh)] min-h-56 w-full overflow-hidden rounded-3xl"
         aria-live="polite"
         aria-label="Vos résolutions"
       >
@@ -91,11 +165,11 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
                 className="group flex items-center gap-1 rounded-full py-2.5 pl-5 pr-2 text-sm font-medium shadow-[0_8px_30px_-12px_rgba(0,0,0,0.12)]"
                 style={{ backgroundColor: r.pastel.bg, color: r.pastel.ink }}
               >
-                <span className="max-w-[14rem] truncate">{r.text}</span>
+                <span className="max-w-[12rem] truncate sm:max-w-[14rem]">{r.text}</span>
                 <button
                   type="button"
                   onClick={() => onRemove(r.id)}
-                  className="rounded-full p-1 opacity-40 transition-opacity hover:bg-white/60 hover:opacity-100 focus-visible:opacity-100"
+                  className="rounded-full p-1 opacity-40 transition-all duration-300 ease-in-out hover:bg-white/60 hover:opacity-100 focus-visible:opacity-100"
                   aria-label={`Supprimer « ${r.text} »`}
                 >
                   <X className="size-3.5" aria-hidden />
@@ -114,14 +188,12 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
             exit={{ opacity: 0, y: 16 }}
             className="fixed bottom-8 right-8 z-20"
           >
-            <GhostButton
-              variant="fill"
-              size="lg"
-              onClick={onContinue}
-              className="group bg-white/80 backdrop-blur"
-            >
+            <GhostButton variant="fill" size="lg" onClick={onContinue} className="group bg-white/80 backdrop-blur">
               Continuer
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+              <ArrowRight
+                className="size-4 transition-transform duration-300 ease-in-out group-hover:translate-x-1"
+                aria-hidden
+              />
             </GhostButton>
           </motion.div>
         )}

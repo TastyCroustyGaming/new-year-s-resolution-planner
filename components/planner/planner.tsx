@@ -2,45 +2,32 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { PASTELS, type Level, type Resolution } from '@/lib/resolutions'
+import { createResolution, PASTELS, type OnboardingLevel, type Resolution } from '@/lib/resolutions'
 import { Progress } from './progress'
 import { StepLanding } from './step-landing'
 import { StepInput } from './step-input'
 import { StepRate } from './step-rate'
-import { StepDashboard } from './step-dashboard'
+import { StepLetter } from './step-letter'
+import { Dashboard } from './dashboard/dashboard'
 
-function randomPosition(existing: Resolution[]) {
-  let best = { x: 50, y: 50 }
-  let bestDistance = -1
-  for (let attempt = 0; attempt < 24; attempt++) {
-    const candidate = { x: 18 + Math.random() * 64, y: 14 + Math.random() * 72 }
-    const nearest = existing.reduce(
-      (min, r) => Math.min(min, Math.hypot((r.x - candidate.x) * 1.6, r.y - candidate.y)),
-      Infinity,
-    )
-    if (nearest > bestDistance) {
-      bestDistance = nearest
-      best = candidate
-    }
-  }
-  return best
-}
+const DASHBOARD_STEP = 4
 
 export function Planner() {
   const [step, setStep] = useState(0)
   const [resolutions, setResolutions] = useState<Resolution[]>([])
+  const [letter, setLetter] = useState('')
 
-  function addResolution(text: string) {
+  function addResolution(text: string, position: { x: number; y: number }) {
     setResolutions((prev) => {
       const lastPastel = prev.at(-1)?.pastel
       const choices = PASTELS.filter((p) => p !== lastPastel)
       const pastel = choices[Math.floor(Math.random() * choices.length)]
-      return [...prev, { id: crypto.randomUUID(), text, pastel, level: null, ...randomPosition(prev) }]
+      return [...prev, createResolution(text, { pastel, ...position })]
     })
   }
 
-  function assign(id: string, level: Level | null) {
-    setResolutions((prev) => prev.map((r) => (r.id === id ? { ...r, level } : r)))
+  function update(id: string, patch: Partial<Resolution>) {
+    setResolutions((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)))
   }
 
   function go(next: number) {
@@ -48,50 +35,66 @@ export function Planner() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  return (
-    <div className="flex min-h-dvh flex-col bg-white">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-8">
-        <button
-          type="button"
-          onClick={() => go(0)}
-          className="font-serif text-xl tracking-tight text-neutral-950"
-        >
-          Kotoshi<span className="text-neutral-300">.</span>
-        </button>
-        {step > 0 && <Progress step={step} onNavigate={go} />}
-      </header>
+  function restart() {
+    setResolutions([])
+    setLetter('')
+    go(0)
+  }
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-32 pt-8 md:pt-12">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={step}
-            initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -12, filter: 'blur(4px)' }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {step === 0 && <StepLanding onStart={() => go(1)} />}
-            {step === 1 && (
-              <StepInput
-                resolutions={resolutions}
-                onAdd={addResolution}
-                onRemove={(id) => setResolutions((prev) => prev.filter((r) => r.id !== id))}
-                onContinue={() => go(2)}
-              />
-            )}
-            {step === 2 && <StepRate resolutions={resolutions} onAssign={assign} onGenerate={() => go(3)} />}
-            {step === 3 && (
-              <StepDashboard
-                resolutions={resolutions}
-                onRestart={() => {
-                  setResolutions([])
-                  go(0)
-                }}
-              />
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </main>
-    </div>
+  const transition = {
+    initial: { opacity: 0, y: 12, filter: 'blur(4px)' },
+    animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
+    exit: { opacity: 0, y: -12, filter: 'blur(4px)' },
+    transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as const },
+  }
+
+  return (
+    <AnimatePresence mode="wait">
+      {step === DASHBOARD_STEP ? (
+        <motion.div key="dashboard" {...transition}>
+          <Dashboard
+            resolutions={resolutions}
+            letter={letter}
+            onUpdate={update}
+            onAdd={(r) => setResolutions((prev) => [...prev, r])}
+            onHome={() => go(0)}
+            onRestart={restart}
+          />
+        </motion.div>
+      ) : (
+        <motion.div key="tunnel" {...transition} className="flex min-h-dvh flex-col bg-white">
+          <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-8">
+            <button type="button" onClick={() => go(0)} className="font-serif text-xl tracking-tight text-neutral-950">
+              Kotoshi<span className="text-neutral-300">.</span>
+            </button>
+            {step > 0 && <Progress step={step} onNavigate={go} />}
+          </header>
+
+          <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-32 pt-8 md:pt-12">
+            <AnimatePresence mode="wait">
+              <motion.div key={step} {...transition}>
+                {step === 0 && <StepLanding onStart={() => go(1)} />}
+                {step === 1 && (
+                  <StepInput
+                    resolutions={resolutions}
+                    onAdd={addResolution}
+                    onRemove={(id) => setResolutions((prev) => prev.filter((r) => r.id !== id))}
+                    onContinue={() => go(2)}
+                  />
+                )}
+                {step === 2 && (
+                  <StepRate
+                    resolutions={resolutions}
+                    onAssign={(id, level: OnboardingLevel | null) => update(id, { level })}
+                    onContinue={() => go(3)}
+                  />
+                )}
+                {step === 3 && <StepLetter letter={letter} onChange={setLetter} onContinue={() => go(DASHBOARD_STEP)} />}
+              </motion.div>
+            </AnimatePresence>
+          </main>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

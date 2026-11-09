@@ -10,7 +10,7 @@ export function GhostButton({ variant = 'outline', size = 'md', className, ...pr
     <button
       type="button"
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-full border border-transparent bg-transparent font-medium text-neutral-900 transition-all duration-300 ease-out',
+        'inline-flex items-center justify-center gap-2 rounded-full border border-transparent bg-transparent font-medium text-neutral-900 transition-all duration-300 ease-in-out',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20 focus-visible:ring-offset-2',
         'disabled:pointer-events-none disabled:opacity-30',
         variant === 'outline' && 'hover:border-neutral-300 hover:bg-neutral-50',

@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react'
 
-const STEPS = ['Accueil', 'Écrire', 'Évaluer', 'Plan']
+const STEPS = ['Accueil', 'Écrire', 'Évaluer', 'Vision', 'Plan']
 
 export function Progress({ step, onNavigate }: { step: number; onNavigate: (step: number) => void }) {
   return (

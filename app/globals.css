@@ -4,6 +4,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  --color-canvas: #f9fafb;
+  --color-sage: #e3ece1;
+  --color-sage-ink: #3f5a3c;
+  --color-lavender: #e8e4f1;
+  --color-lavender-ink: #4f4570;
+  --color-blush: #f4e3df;
+  --color-blush-ink: #7a4a40;
+  --color-sky: #e0eaf3;
+  --color-sky-ink: #3a5570;
+  --color-amber: #f5ecd8;
+  --color-amber-ink: #6e5626;
+}
+
 @theme inline {
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
