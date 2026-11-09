@@ -2,6 +2,7 @@
 
 import { Check, Wand2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 import { PASTELS, type Pastel } from '@/lib/resolutions'
 
 type ColorSwatchesProps = {
@@ -12,6 +13,7 @@ type ColorSwatchesProps = {
 }
 
 export function ColorSwatches({ value, onChange, label, allowAuto = false }: ColorSwatchesProps) {
+  const { t } = useI18n()
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-1.5">
       {allowAuto && (
@@ -20,14 +22,14 @@ export function ColorSwatches({ value, onChange, label, allowAuto = false }: Col
           role="radio"
           aria-checked={value === null}
           onClick={() => onChange(null)}
-          title="Couleur automatique (règle du niveau)"
+          title={t('swatch.autoTitle')}
           className={cn(
             'flex size-7 items-center justify-center rounded-full border text-neutral-500 transition-all duration-300 ease-in-out',
             value === null ? 'border-neutral-900 bg-white' : 'border-neutral-200 bg-white/60 hover:border-neutral-400',
           )}
         >
           <Wand2 className="size-3.5" aria-hidden />
-          <span className="sr-only">Automatique</span>
+          <span className="sr-only">{t('swatch.auto')}</span>
         </button>
       )}
       {PASTELS.map((p) => {

@@ -1,18 +1,19 @@
 'use client'
 
+import { useState } from 'react'
 import type { UIMessage } from 'ai'
 import { AnimatePresence, motion } from 'motion/react'
-import { BellRing, CalendarClock, Flag, Minus, Plus } from 'lucide-react'
+import { BellRing, ChevronDown, Flag, Minus, Plus, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useI18n, type TKey } from '@/lib/i18n'
 import {
   endDate,
   FREQUENCIES,
-  formatDate,
-  levelLabel,
   nextCheckInAt,
   targetCheckIns,
   TIMEFRAMES,
   type Pastel,
+  type Plan,
   type Resolution,
 } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
@@ -20,26 +21,28 @@ import { CompleteToggle } from './resolution-card'
 import { EditableText } from './editable-text'
 import { ColorSwatches } from './color-swatches'
 import { CooldownTimer, useNow } from './cooldown'
-import { AiCoach } from './ai-coach'
+import { GuideChat } from './guide-chat'
 
 type DetailPanelProps = {
   resolution: Resolution | null
   pastel: Pastel | null
-  subscribed: boolean
+  plan: Plan
   chatMessages: UIMessage[]
   onChatChange: (messages: UIMessage[]) => void
   onUpdate: (id: string, patch: Partial<Resolution>) => void
-  onSubscribe: () => void
+  onUpgrade: () => void
+  onSignIn: () => void
   onDebrief: (id: string) => void
 }
 
 export function DetailPanel(props: DetailPanelProps) {
+  const { t } = useI18n()
   const { resolution, pastel } = props
   return (
     <aside
       id="detail-panel"
-      aria-label="Détails de la résolution"
-      className="w-full shrink-0 scroll-mt-6 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:w-80 lg:overflow-y-auto lg:rounded-3xl xl:w-96"
+      aria-label={t('detail.aria')}
+      className="w-full shrink-0 scroll-mt-6 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:w-[24rem] lg:overflow-y-auto lg:rounded-3xl xl:w-[28rem]"
     >
       <AnimatePresence mode="wait">
         {resolution && pastel ? (
@@ -49,7 +52,7 @@ export function DetailPanel(props: DetailPanelProps) {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -12 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col gap-6 rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-sm"
+            className="flex flex-col gap-4 rounded-3xl border border-neutral-200/80 bg-white p-5 shadow-sm"
           >
             <PanelContent {...props} resolution={resolution} pastel={pastel} />
           </motion.div>
@@ -60,7 +63,7 @@ export function DetailPanel(props: DetailPanelProps) {
             animate={{ opacity: 1 }}
             className="rounded-3xl border border-dashed border-neutral-200 bg-white/60 p-8 text-center text-sm text-neutral-400"
           >
-            Sélectionnez une résolution pour voir ses détails.
+            {t('detail.empty')}
           </motion.p>
         )}
       </AnimatePresence>
@@ -80,13 +83,98 @@ const chip = (active: boolean) =>
 function PanelContent({
   resolution,
   pastel,
-  subscribed,
+  plan,
   chatMessages,
   onChatChange,
   onUpdate,
-  onSubscribe,
+  onUpgrade,
+  onSignIn,
   onDebrief,
 }: DetailPanelProps & { resolution: Resolution; pastel: Pastel }) {
+  const { t } = useI18n()
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const { id, completed } = resolution
+  const patch = (p: Partial<Resolution>) => onUpdate(id, p)
+
+  return (
+    <>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-neutral-400">
+            <span className="size-2 rounded-full" style={{ backgroundColor: pastel.ink }} aria-hidden />
+            {resolution.level
+              ? `${t(`level.${resolution.level}.title` as TKey)} · ${t(`level.${resolution.level}.label` as TKey)}`
+              : t('detail.unclassified')}
+          </p>
+          <EditableText
+            value={resolution.title}
+            onChange={(title) => patch({ title })}
+            label={t('detail.titleLabel')}
+            className="-ml-1 mt-1.5 px-1 font-serif text-3xl leading-tight tracking-tight text-neutral-950"
+          />
+          <p className="mt-1 line-clamp-2 text-sm text-neutral-500">{resolution.text}</p>
+        </div>
+        <CompleteToggle completed={completed} label={resolution.title} onToggle={() => patch({ completed: !completed })} />
+      </div>
+
+      <section aria-labelledby="guide-heading" className="flex flex-col gap-2">
+        <h3 id="guide-heading" className={sectionTitle}>
+          <Sparkles className="size-3.5" aria-hidden />
+          {t('guide.name')}
+        </h3>
+        <GuideChat
+          resolution={resolution}
+          pastel={pastel}
+          plan={plan}
+          chatMessages={chatMessages}
+          onChatChange={onChatChange}
+          onUpgrade={onUpgrade}
+          onSignIn={onSignIn}
+        />
+      </section>
+
+      <div className="border-t border-neutral-100 pt-1">
+        <button
+          type="button"
+          aria-expanded={settingsOpen}
+          aria-controls={`settings-${id}`}
+          onClick={() => setSettingsOpen((o) => !o)}
+          className="flex w-full items-center justify-between rounded-xl py-2.5 text-xs uppercase tracking-[0.2em] text-neutral-400 transition-colors duration-300 hover:text-neutral-900"
+        >
+          {t('detail.settings')}
+          <ChevronDown className={cn('size-3.5 transition-transform duration-300', settingsOpen && 'rotate-180')} aria-hidden />
+        </button>
+        <AnimatePresence initial={false}>
+          {settingsOpen && (
+            <motion.div
+              id={`settings-${id}`}
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <SettingsContent resolution={resolution} pastel={pastel} patch={patch} onDebrief={() => onDebrief(id)} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </>
+  )
+}
+
+function SettingsContent({
+  resolution,
+  pastel,
+  patch,
+  onDebrief,
+}: {
+  resolution: Resolution
+  pastel: Pastel
+  patch: (p: Partial<Resolution>) => void
+  onDebrief: () => void
+}) {
+  const { t, formatDate } = useI18n()
   const { id, checkIns, completed } = resolution
   const isTask = resolution.level === 4
   const now = useNow()
@@ -95,91 +183,49 @@ function PanelContent({
   const nextAt = nextCheckInAt(resolution)
   const cooling = nextAt !== null && nextAt > now
   const end = endDate(resolution)
-  const patch = (p: Partial<Resolution>) => onUpdate(id, p)
 
   return (
-    <>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">
-            {resolution.level ? `Niveau ${resolution.level} · ${levelLabel(resolution.level)}` : 'Non classée'}
-          </p>
-          <EditableText
-            value={resolution.title}
-            onChange={(title) => patch({ title })}
-            label="Titre de la résolution"
-            className="-ml-1 mt-2 px-1 font-serif text-3xl leading-tight tracking-tight text-neutral-950"
-          />
-        </div>
-        <CompleteToggle completed={completed} label={resolution.title} onToggle={() => patch({ completed: !completed })} />
-      </div>
-
-      <p className="rounded-2xl p-4 text-sm leading-relaxed" style={{ backgroundColor: pastel.bg, color: pastel.ink }}>
-        « {resolution.text} »
-      </p>
-
+    <div className="flex flex-col gap-5 pb-2 pt-2">
       <div className="flex flex-col gap-2">
-        <p className={sectionTitle}>Couleur</p>
+        <p className={sectionTitle}>{t('detail.color')}</p>
         <ColorSwatches
           value={resolution.customPastel}
           onChange={(customPastel) => patch({ customPastel })}
-          label="Couleur de la résolution"
+          label={t('detail.colorLabel')}
           allowAuto
         />
       </div>
 
-      <AiCoach
-        resolution={resolution}
-        pastel={pastel}
-        subscribed={subscribed}
-        chatMessages={chatMessages}
-        onChatChange={onChatChange}
-        onUpdate={patch}
-        onSubscribe={onSubscribe}
-      />
-
       {!isTask && (
         <>
-          <section aria-labelledby="timeframe-heading" className="flex flex-col gap-3 border-t border-neutral-100 pt-5">
-            <h3 id="timeframe-heading" className={sectionTitle}>
-              <CalendarClock className="size-3.5" aria-hidden />
-              Horizon
-            </h3>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Choisir un horizon">
-              {TIMEFRAMES.map((t) => (
+          <div className="flex flex-col gap-2">
+            <p className={sectionTitle}>{t('detail.horizon')}</p>
+            <div className="flex flex-wrap gap-1" role="group" aria-label={t('detail.horizonAria')}>
+              {TIMEFRAMES.map((tf) => (
                 <button
-                  key={t.value}
+                  key={tf.value}
                   type="button"
-                  aria-pressed={resolution.timeframe === t.value}
-                  onClick={() => patch({ timeframe: t.value, startedAt: resolution.timeframe ? resolution.startedAt : Date.now() })}
-                  className={chip(resolution.timeframe === t.value)}
+                  aria-pressed={resolution.timeframe === tf.value}
+                  onClick={() => patch({ timeframe: tf.value, startedAt: resolution.timeframe ? resolution.startedAt : Date.now() })}
+                  className={chip(resolution.timeframe === tf.value)}
                 >
-                  {t.label}
+                  {t(`tf.${tf.value}` as TKey)}
                 </button>
               ))}
             </div>
             <p className="text-sm text-neutral-600">
-              {end ? (
-                <>
-                  {"Objectif à atteindre d'ici le "}
-                  <span className="font-medium text-neutral-900">{formatDate(end)}</span>.
-                </>
-              ) : (
-                'Choisissez un horizon pour activer le suivi.'
-              )}
+              {end ? t('detail.reach', { date: formatDate(end) }) : t('detail.pickHorizon')}
             </p>
-          </section>
+          </div>
 
-          <section aria-labelledby="progress-heading" className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between">
-              <h3 id="progress-heading" className={sectionTitle}>
-                Suivi
-              </h3>
+              <p className={sectionTitle}>{t('detail.tracking')}</p>
               <span className="text-xs tabular-nums text-neutral-500">
-                {checkIns} / {target ?? '—'} check-ins
+                {t('card.checkins', { n: checkIns, target: target ?? '—' })}
               </span>
             </div>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Fréquence des check-ins">
+            <div className="flex flex-wrap gap-1" role="group" aria-label={t('detail.freqAria')}>
               {FREQUENCIES.map((f) => (
                 <button
                   key={f.value}
@@ -188,7 +234,7 @@ function PanelContent({
                   onClick={() => patch({ frequency: f.value })}
                   className={chip(resolution.frequency === f.value)}
                 >
-                  {f.label}
+                  {t(`freq.${f.value}` as TKey)}
                 </button>
               ))}
             </div>
@@ -198,7 +244,7 @@ function PanelContent({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={percent}
-              aria-label="Progression"
+              aria-label={t('detail.progress')}
             >
               <motion.div
                 className="h-full rounded-full"
@@ -210,18 +256,16 @@ function PanelContent({
             {cooling ? (
               <CooldownTimer remainingMs={nextAt - now} ink={pastel.ink} />
             ) : (
-              <div className="flex items-center gap-2">
-                <GhostButton
-                  size="sm"
-                  variant="fill"
-                  onClick={() => patch({ checkIns: checkIns + 1, lastCheckInAt: Date.now() })}
-                  disabled={!target || checkIns >= target}
-                  className="border-neutral-200"
-                >
-                  <Plus className="size-3.5" aria-hidden />
-                  Faire mon check-in
-                </GhostButton>
-              </div>
+              <GhostButton
+                size="sm"
+                variant="fill"
+                onClick={() => patch({ checkIns: checkIns + 1, lastCheckInAt: Date.now() })}
+                disabled={!target || checkIns >= target}
+                className="self-start border-neutral-200"
+              >
+                <Plus className="size-3.5" aria-hidden />
+                {t('detail.checkin')}
+              </GhostButton>
             )}
             {checkIns > 0 && (
               <GhostButton
@@ -230,41 +274,41 @@ function PanelContent({
                 className="-ml-3 self-start text-neutral-400 hover:text-neutral-900"
               >
                 <Minus className="size-3.5" aria-hidden />
-                Annuler le dernier check-in
+                {t('detail.undo')}
               </GhostButton>
             )}
             <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-neutral-50 px-3 py-2.5 text-sm text-neutral-700">
               <span className="flex items-center gap-2">
                 <BellRing className="size-3.5 text-neutral-400" aria-hidden />
-                Rappels par e-mail
+                {t('detail.reminders')}
               </span>
               <Switch checked={resolution.emailReminders} onChange={(emailReminders) => patch({ emailReminders })} />
             </label>
-          </section>
+          </div>
         </>
       )}
 
-      <section className="flex flex-col gap-2 border-t border-neutral-100 pt-5">
+      <div className="flex flex-col gap-2">
         <label htmlFor={`notes-${id}`} className={sectionTitle}>
-          Notes
+          {t('detail.notes')}
         </label>
         <textarea
           id={`notes-${id}`}
           value={resolution.notes}
           onChange={(e) => patch({ notes: e.target.value })}
           rows={3}
-          placeholder="Ce qui a marché, ce qui coince…"
+          placeholder={t('detail.notesPh')}
           className="resize-none rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 text-sm text-neutral-800 transition-all duration-300 ease-in-out placeholder:text-neutral-300 focus:border-neutral-400 focus:bg-white focus:outline-none"
         />
-      </section>
+      </div>
 
       {!isTask && (
-        <GhostButton variant="outline" size="sm" onClick={() => onDebrief(id)} className="self-start border-neutral-200">
+        <GhostButton variant="outline" size="sm" onClick={onDebrief} className="self-start border-neutral-200">
           <Flag className="size-3.5" aria-hidden />
-          Clôturer & débriefer
+          {t('detail.debrief')}
         </GhostButton>
       )}
-    </>
+    </div>
   )
 }
 

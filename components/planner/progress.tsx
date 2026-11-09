@@ -1,18 +1,20 @@
 'use client'
 
 import { motion } from 'motion/react'
+import { useI18n } from '@/lib/i18n'
 
-const STEPS = ['Accueil', 'Écrire', 'Évaluer', 'Vision', 'Plan']
+const STEPS = ['step.0', 'step.1', 'step.2', 'step.3', 'step.4'] as const
 
 export function Progress({ step, onNavigate }: { step: number; onNavigate: (step: number) => void }) {
+  const { t } = useI18n()
   return (
-    <nav aria-label="Progression" className="flex items-center gap-6">
-      {STEPS.map((label, index) => {
+    <nav aria-label={t('progress.aria')} className="flex items-center gap-4 sm:gap-6">
+      {STEPS.map((key, index) => {
         const active = index === step
         const reachable = index < step
         return (
           <button
-            key={label}
+            key={key}
             type="button"
             disabled={!reachable}
             onClick={() => onNavigate(index)}
@@ -29,9 +31,9 @@ export function Progress({ step, onNavigate }: { step: number; onNavigate: (step
               }
             >
               <span className="mr-1.5 tabular-nums">0{index + 1}</span>
-              <span className="hidden sm:inline">{label}</span>
+              <span className="hidden md:inline">{t(key)}</span>
             </span>
-            <span className="relative h-px w-10 bg-neutral-200 sm:w-14">
+            <span className="relative h-px w-8 bg-neutral-200 sm:w-12">
               {index <= step && (
                 <motion.span
                   layoutId={active ? 'progress-active' : undefined}

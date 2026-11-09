@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ListTodo, Loader2, Plus, Sparkles, Target, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 import { createResolution, LEVELS, type OnboardingLevel, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
 
@@ -15,6 +16,7 @@ type AddMenuProps = {
 }
 
 export function AddMenu({ existingTitles, onAdd }: AddMenuProps) {
+  const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const [kind, setKind] = useState<Kind | null>(null)
 
@@ -31,8 +33,8 @@ export function AddMenu({ existingTitles, onAdd }: AddMenuProps) {
               className="flex flex-col gap-1 rounded-2xl border border-neutral-200/80 bg-white p-1.5 shadow-xl shadow-neutral-950/10"
             >
               {[
-                { k: 'resolution' as const, label: 'Nouvelle résolution', icon: Target },
-                { k: 'task' as const, label: 'Tâche spontanée', icon: ListTodo },
+                { k: 'resolution' as const, label: t('add.newRes'), icon: Target },
+                { k: 'task' as const, label: t('add.task'), icon: ListTodo },
               ].map(({ k, label, icon: Icon }) => (
                 <li key={k}>
                   <button
@@ -58,7 +60,7 @@ export function AddMenu({ existingTitles, onAdd }: AddMenuProps) {
           className="flex h-12 items-center gap-2 rounded-full bg-neutral-900 px-5 text-sm font-medium text-white shadow-lg shadow-neutral-950/20 transition-all duration-300 ease-in-out hover:bg-neutral-700"
         >
           <Plus className={cn('size-4 transition-transform duration-300', menuOpen && 'rotate-45')} aria-hidden />
-          Ajouter
+          {t('common.add')}
         </button>
       </div>
 
@@ -91,6 +93,7 @@ function AddModal({
   onClose: () => void
   onAdd: (r: Resolution) => void
 }) {
+  const { t, lang } = useI18n()
   const [text, setText] = useState('')
   const [level, setLevel] = useState<OnboardingLevel>(2)
   const [ideas, setIdeas] = useState<string[]>([])
@@ -128,7 +131,7 @@ function AddModal({
   function submit() {
     const value = text.trim()
     if (!value) return
-    onAdd(createResolution(value, { level: isTask ? 4 : level }))
+    onAdd(createResolution(value, lang, { level: isTask ? 4 : level }))
   }
 
   return (
@@ -157,18 +160,18 @@ function AddModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Fermer"
+          aria-label={t('common.close')}
           className="absolute right-4 top-4 rounded-full p-2 text-neutral-400 transition-all duration-300 ease-in-out hover:bg-neutral-100 hover:text-neutral-900"
         >
           <X className="size-4" aria-hidden />
         </button>
         <h2 id="add-title" className="font-serif text-3xl tracking-tight text-neutral-950">
-          {isTask ? 'Tâche spontanée' : 'Nouvelle résolution'}
+          {isTask ? t('add.task') : t('add.newRes')}
         </h2>
 
         <div className="flex flex-col gap-2">
           <label htmlFor="add-text" className="text-sm text-neutral-600">
-            {isTask ? 'Que voulez-vous faire ?' : 'Votre intention'}
+            {isTask ? t('add.taskQ') : t('add.goal')}
           </label>
           <textarea
             ref={inputRef}
@@ -183,7 +186,7 @@ function AddModal({
                 submit()
               }
             }}
-            placeholder={isTask ? 'Appeler mamie dimanche' : 'Apprendre à cuisiner 10 plats du monde'}
+            placeholder={isTask ? t('add.taskPh') : t('add.resPh')}
             className="resize-none rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 text-sm text-neutral-900 transition-all duration-300 ease-in-out placeholder:text-neutral-400 focus:border-neutral-400 focus:bg-white focus:outline-none"
           />
         </div>
@@ -199,11 +202,11 @@ function AddModal({
                 className="self-start border-neutral-200"
               >
                 {inspiring ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}
-                {inspiring ? 'Recherche d’idées…' : 'Inspirer'}
+                {inspiring ? t('add.inspiring') : t('add.inspire')}
               </GhostButton>
-              {inspireError && <p className="text-xs text-red-600">{"Impossible d'obtenir des idées. Réessayez."}</p>}
+              {inspireError && <p className="text-xs text-red-600">{t('add.inspireError')}</p>}
               {ideas.length > 0 && (
-                <ul className="flex flex-col gap-1.5" aria-label="Idées proposées">
+                <ul className="flex flex-col gap-1.5" aria-label={t('add.ideas')}>
                   {ideas.map((idea) => (
                     <li key={idea}>
                       <button
@@ -225,21 +228,21 @@ function AddModal({
             </div>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-sm text-neutral-600">Importance</legend>
+              <legend className="mb-2 text-sm text-neutral-600">{t('add.importance')}</legend>
               <div className="grid grid-cols-3 gap-2">
                 {LEVELS.map((l) => (
                   <button
-                    key={l.level}
+                    key={l}
                     type="button"
-                    aria-pressed={level === l.level}
-                    onClick={() => setLevel(l.level)}
+                    aria-pressed={level === l}
+                    onClick={() => setLevel(l)}
                     className={cn(
                       'flex flex-col items-start rounded-2xl border px-3 py-2.5 text-left transition-all duration-300 ease-in-out',
-                      level === l.level ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 hover:border-neutral-400',
+                      level === l ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-200 hover:border-neutral-400',
                     )}
                   >
-                    <span className="text-xs opacity-60">{l.title}</span>
-                    <span className="text-sm font-medium">{l.label}</span>
+                    <span className="text-xs opacity-60">{t(`level.${l}.title`)}</span>
+                    <span className="text-sm font-medium">{t(`level.${l}.label`)}</span>
                   </button>
                 ))}
               </div>
@@ -249,7 +252,7 @@ function AddModal({
 
         <GhostButton type="submit" variant="fill" disabled={!text.trim()} className="self-end bg-neutral-900 text-white hover:bg-neutral-700">
           <Plus className="size-4" aria-hidden />
-          Ajouter
+          {t('common.add')}
         </GhostButton>
       </motion.form>
     </motion.div>

@@ -3,10 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Check, X } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { GhostButton } from '../ghost-button'
 
+export type AuthMode = 'premium' | 'signin'
+
 type AuthModalProps = {
-  open: boolean
+  mode: AuthMode | null
   onClose: () => void
   onAuthenticated: () => void
 }
@@ -22,9 +25,11 @@ function GoogleMark() {
   )
 }
 
-export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
+export function AuthModal({ mode, onClose, onAuthenticated }: AuthModalProps) {
+  const { t } = useI18n()
   const [email, setEmail] = useState('')
-  const emailRef = useRef<HTMLInputElement>(null)
+  const googleRef = useRef<HTMLButtonElement>(null)
+  const open = mode !== null
 
   useEffect(() => {
     if (!open) return
@@ -32,7 +37,7 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
-    requestAnimationFrame(() => emailRef.current?.focus())
+    requestAnimationFrame(() => googleRef.current?.focus())
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
@@ -42,7 +47,7 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
 
   return (
     <AnimatePresence>
-      {open && (
+      {mode && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -65,42 +70,51 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
             <button
               type="button"
               onClick={onClose}
-              aria-label="Fermer"
+              aria-label={t('common.close')}
               className="absolute right-4 top-4 rounded-full p-2 text-neutral-400 transition-all duration-300 ease-in-out hover:bg-neutral-100 hover:text-neutral-900"
             >
               <X className="size-4" aria-hidden />
             </button>
 
-            <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">Kotoshi+</p>
-            <h2 id="auth-title" className="mt-3 text-balance font-serif text-3xl leading-tight tracking-tight text-neutral-950">
-              Votre coach IA, sans limite
-            </h2>
-            <ul className="mt-5 flex flex-col gap-2 text-sm text-neutral-600">
-              {[
-                'Discussion libre avec le coach sur chaque résolution',
-                'Débrief IA complet à la fin de chaque objectif',
-                'Capsules temporelles à la date de votre choix',
-              ].map((f) => (
-                <li key={f} className="flex gap-2">
-                  <Check className="mt-0.5 size-4 shrink-0 text-neutral-900" aria-hidden />
-                  {f}
-                </li>
-              ))}
-            </ul>
+            {mode === 'premium' ? (
+              <>
+                <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">Kotoshi+</p>
+                <h2 id="auth-title" className="mt-3 text-balance font-serif text-3xl leading-tight tracking-tight text-neutral-950">
+                  {t('auth.premium.title')}
+                </h2>
+                <ul className="mt-5 flex flex-col gap-2 text-sm text-neutral-600">
+                  {(['auth.premium.f1', 'auth.premium.f2', 'auth.premium.f3'] as const).map((f) => (
+                    <li key={f} className="flex gap-2">
+                      <Check className="mt-0.5 size-4 shrink-0 text-neutral-900" aria-hidden />
+                      {t(f)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <>
+                <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">{t('auth.signin.eyebrow')}</p>
+                <h2 id="auth-title" className="mt-3 text-balance font-serif text-3xl leading-tight tracking-tight text-neutral-950">
+                  {t('auth.signin.title')}
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-neutral-600">{t('auth.signin.desc')}</p>
+              </>
+            )}
 
             <GhostButton
+              ref={googleRef}
               variant="outline"
               size="md"
               onClick={onAuthenticated}
               className="mt-8 w-full border-neutral-200 hover:border-neutral-400"
             >
               <GoogleMark />
-              Continuer avec Google
+              {t('auth.google')}
             </GhostButton>
 
             <div className="my-6 flex items-center gap-3 text-xs text-neutral-300" aria-hidden>
               <span className="h-px flex-1 bg-neutral-200" />
-              ou
+              {t('auth.or')}
               <span className="h-px flex-1 bg-neutral-200" />
             </div>
 
@@ -112,25 +126,24 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
               className="flex flex-col gap-3"
             >
               <label htmlFor="auth-email" className="text-sm text-neutral-600">
-                Adresse e-mail
+                {t('auth.email')}
               </label>
               <div className="flex items-center gap-2 rounded-full bg-neutral-50 p-1.5 pl-5 ring-1 ring-neutral-200/70 transition-all duration-300 ease-in-out focus-within:ring-neutral-900/30">
                 <input
-                  ref={emailRef}
                   id="auth-email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="vous@exemple.fr"
+                  placeholder={t('auth.emailPh')}
                   autoComplete="email"
                   className="min-w-0 flex-1 bg-transparent py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
                 />
-                <GhostButton type="submit" variant="fill" size="sm" aria-label="Continuer avec cet e-mail" className="size-9 p-0">
+                <GhostButton type="submit" variant="fill" size="sm" aria-label={t('auth.emailSubmit')} className="size-9 p-0">
                   <ArrowRight className="size-4" aria-hidden />
                 </GhostButton>
               </div>
-              <p className="text-xs text-neutral-400">Abonnement simulé pour la démo : aucun paiement ne sera demandé.</p>
+              <p className="text-xs text-neutral-400">{t(mode === 'premium' ? 'auth.demo.premium' : 'auth.demo.signin')}</p>
             </form>
           </motion.div>
         </motion.div>

@@ -2,17 +2,20 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { useI18n } from '@/lib/i18n'
 import { createResolution, PASTELS, type OnboardingLevel, type Resolution } from '@/lib/resolutions'
 import { Progress } from './progress'
 import { StepLanding } from './step-landing'
 import { StepInput } from './step-input'
 import { StepRate } from './step-rate'
 import { StepLetter } from './step-letter'
+import { LanguageSwitcher } from './language-switcher'
 import { Dashboard } from './dashboard/dashboard'
 
 const DASHBOARD_STEP = 4
 
 export function Planner() {
+  const { lang } = useI18n()
   const [step, setStep] = useState(0)
   const [resolutions, setResolutions] = useState<Resolution[]>([])
   const [letter, setLetter] = useState('')
@@ -22,7 +25,7 @@ export function Planner() {
       const lastPastel = prev.at(-1)?.pastel
       const choices = PASTELS.filter((p) => p !== lastPastel)
       const pastel = choices[Math.floor(Math.random() * choices.length)]
-      return [...prev, createResolution(text, { pastel, ...position })]
+      return [...prev, createResolution(text, lang, { pastel, ...position })]
     })
   }
 
@@ -63,11 +66,14 @@ export function Planner() {
         </motion.div>
       ) : (
         <motion.div key="tunnel" {...transition} className="flex min-h-dvh flex-col bg-white">
-          <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-8">
+          <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8">
             <button type="button" onClick={() => go(0)} className="font-serif text-xl tracking-tight text-neutral-950">
               Kotoshi<span className="text-neutral-300">.</span>
             </button>
-            {step > 0 && <Progress step={step} onNavigate={go} />}
+            <div className="flex items-center gap-6">
+              {step > 0 && <Progress step={step} onNavigate={go} />}
+              <LanguageSwitcher />
+            </div>
           </header>
 
           <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-32 pt-8 md:pt-12">

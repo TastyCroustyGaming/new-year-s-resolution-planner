@@ -3,19 +3,21 @@
 import { useRef } from 'react'
 import { BellRing, Check, ImagePlus, Palette, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useI18n, type TKey } from '@/lib/i18n'
 import { ALL_LEVELS, LEVELS, type ColorRules, type Level, type Pastel, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
 import { BACKGROUND_PRESETS, type BackgroundChoice } from './backgrounds'
 import { ColorSwatches } from './color-swatches'
 import { Switch } from './detail-panel'
 
-export type EmailSettings = { enabled: boolean; email: string; day: string; time: string }
+export type EmailSettings = { enabled: boolean; email: string; day: number; time: string }
 
-const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
+const DAYS = [0, 1, 2, 3, 4, 5, 6] as const
 
 const panel = 'rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-sm sm:p-10'
 
 export function BilanView({ resolutions }: { resolutions: Resolution[] }) {
+  const { t } = useI18n()
   const done = resolutions.filter((r) => r.completed).length
   const percent = resolutions.length ? Math.round((done / resolutions.length) * 100) : 0
   const checkIns = resolutions.reduce((sum, r) => sum + r.checkIns, 0)
@@ -23,13 +25,13 @@ export function BilanView({ resolutions }: { resolutions: Resolution[] }) {
   return (
     <section aria-labelledby="bilan-heading" className={panel}>
       <h2 id="bilan-heading" className="font-serif text-3xl tracking-tight text-neutral-950">
-        Bilan
+        {t('bilan.title')}
       </h2>
       <dl className="mt-8 grid gap-6 sm:grid-cols-3">
         {[
-          { label: 'Taux de réussite', value: `${percent} %` },
-          { label: 'Complétées', value: `${done} / ${resolutions.length}` },
-          { label: 'Check-ins', value: checkIns },
+          { label: t('bilan.rate'), value: `${percent} %` },
+          { label: t('bilan.completed'), value: `${done} / ${resolutions.length}` },
+          { label: t('bilan.checkins'), value: checkIns },
         ].map((s) => (
           <div key={s.label}>
             <dt className="text-xs uppercase tracking-[0.2em] text-neutral-400">{s.label}</dt>
@@ -39,14 +41,14 @@ export function BilanView({ resolutions }: { resolutions: Resolution[] }) {
       </dl>
       <ul className="mt-10 flex flex-col gap-4">
         {LEVELS.map((l) => {
-          const items = resolutions.filter((r) => r.level === l.level)
+          const items = resolutions.filter((r) => r.level === l)
           const completed = items.filter((r) => r.completed).length
           const width = items.length ? (completed / items.length) * 100 : 0
           return (
-            <li key={l.level} className="flex flex-col gap-2">
+            <li key={l} className="flex flex-col gap-2">
               <div className="flex justify-between text-sm">
                 <span className="text-neutral-900">
-                  {l.title} <span className="text-neutral-400">· {l.label}</span>
+                  {t(`level.${l}.title`)} <span className="text-neutral-400">· {t(`level.${l}.label`)}</span>
                 </span>
                 <span className="tabular-nums text-neutral-500">
                   {completed} / {items.length}
@@ -85,6 +87,7 @@ export function SettingsView({
   onEmailSettings,
   onRestart,
 }: SettingsViewProps) {
+  const { t } = useI18n()
   const setEmail = (patch: Partial<EmailSettings>) => onEmailSettings({ ...emailSettings, ...patch })
   const fileRef = useRef<HTMLInputElement>(null)
   const swatch =
@@ -93,11 +96,11 @@ export function SettingsView({
   return (
     <section aria-labelledby="settings-heading" className={panel}>
       <h2 id="settings-heading" className="font-serif text-3xl tracking-tight text-neutral-950">
-        Paramètres
+        {t('settings.title')}
       </h2>
 
       <fieldset className="mt-8">
-        <legend className="text-xs uppercase tracking-[0.2em] text-neutral-400">Fond du dashboard</legend>
+        <legend className="text-xs uppercase tracking-[0.2em] text-neutral-400">{t('settings.bg')}</legend>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {BACKGROUND_PRESETS.map((p) => {
             const active = background.kind === p.kind
@@ -110,7 +113,7 @@ export function SettingsView({
                 className={cn(swatch, active ? 'border-neutral-900' : 'border-neutral-200')}
                 style={p.style}
               >
-                <span className="rounded-full bg-white/90 px-2.5 py-1">{p.label}</span>
+                <span className="rounded-full bg-white/90 px-2.5 py-1">{t(`bg.${p.kind}` as TKey)}</span>
                 {active && <ActiveMark />}
               </button>
             )
@@ -127,7 +130,7 @@ export function SettingsView({
             style={background.kind === 'custom' ? { backgroundImage: `url(${background.url})` } : undefined}
           >
             <ImagePlus className="size-4 text-neutral-500" aria-hidden />
-            <span className="rounded-full bg-white/90 px-2.5 py-1">Importer…</span>
+            <span className="rounded-full bg-white/90 px-2.5 py-1">{t('settings.import')}</span>
             {background.kind === 'custom' && <ActiveMark />}
           </button>
         </div>
@@ -137,39 +140,37 @@ export function SettingsView({
           accept="image/*"
           className="sr-only"
           tabIndex={-1}
-          aria-label="Importer une image de fond"
+          aria-label={t('settings.importAria')}
           onChange={(e) => {
             const file = e.target.files?.[0]
             if (file) onBackground({ kind: 'custom', url: URL.createObjectURL(file) })
           }}
         />
-        <p className="mt-3 text-xs text-neutral-400">{"L'image reste sur votre appareil (simulation)."}</p>
+        <p className="mt-3 text-xs text-neutral-400">{t('settings.imageNote')}</p>
       </fieldset>
 
       <fieldset className="mt-10 border-t border-neutral-100 pt-8">
         <legend className="flex items-center gap-2 pt-8 text-xs uppercase tracking-[0.2em] text-neutral-400">
           <Palette className="size-3.5" aria-hidden />
-          Couleurs par niveau
+          {t('settings.colors')}
         </legend>
-        <p className="mt-2 text-sm text-neutral-500">
-          Chaque résolution prend la couleur de son niveau, sauf si vous lui en choisissez une manuellement.
-        </p>
+        <p className="mt-2 text-sm text-neutral-500">{t('settings.colorsDesc')}</p>
         <ul className="mt-5 flex flex-col gap-4">
           {ALL_LEVELS.map((l) => (
-            <li key={l.level} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <li key={l} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="flex items-center gap-3 text-sm text-neutral-900">
                 <span
                   className="rounded-full px-2.5 py-1 text-xs font-medium"
-                  style={{ backgroundColor: colorRules[l.level].bg, color: colorRules[l.level].ink }}
+                  style={{ backgroundColor: colorRules[l].bg, color: colorRules[l].ink }}
                 >
-                  {l.title}
+                  {t(`level.${l}.title`)}
                 </span>
-                {l.label}
+                {t(`level.${l}.label`)}
               </span>
               <ColorSwatches
-                value={colorRules[l.level]}
-                onChange={(p) => p && onColorRule(l.level, p)}
-                label={`Couleur du ${l.title}`}
+                value={colorRules[l]}
+                onChange={(p) => p && onColorRule(l, p)}
+                label={t('settings.colorOf', { level: t(`level.${l}.title`) })}
               />
             </li>
           ))}
@@ -179,35 +180,42 @@ export function SettingsView({
       <fieldset className="mt-10 border-t border-neutral-100">
         <legend className="flex items-center gap-2 pt-8 text-xs uppercase tracking-[0.2em] text-neutral-400">
           <BellRing className="size-3.5" aria-hidden />
-          Rappels par e-mail
+          {t('settings.reminders')}
         </legend>
         <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-800">
-          Recevoir un récapitulatif de mes check-ins
+          {t('settings.recap')}
           <Switch checked={emailSettings.enabled} onChange={(enabled) => setEmail({ enabled })} />
         </label>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <label className="flex flex-col gap-1.5 text-xs text-neutral-500">
-            Adresse e-mail
+            {t('auth.email')}
             <input
               type="email"
               value={emailSettings.email}
               onChange={(e) => setEmail({ email: e.target.value })}
               disabled={!emailSettings.enabled}
-              placeholder="vous@exemple.fr"
+              placeholder={t('auth.emailPh')}
               autoComplete="email"
               className={field}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs text-neutral-500">
-            Jour
-            <select value={emailSettings.day} onChange={(e) => setEmail({ day: e.target.value })} disabled={!emailSettings.enabled} className={field}>
+            {t('settings.day')}
+            <select
+              value={emailSettings.day}
+              onChange={(e) => setEmail({ day: Number(e.target.value) })}
+              disabled={!emailSettings.enabled}
+              className={field}
+            >
               {DAYS.map((d) => (
-                <option key={d}>{d}</option>
+                <option key={d} value={d}>
+                  {t(`day.${d}`)}
+                </option>
               ))}
             </select>
           </label>
           <label className="flex flex-col gap-1.5 text-xs text-neutral-500">
-            Heure
+            {t('settings.time')}
             <input
               type="time"
               value={emailSettings.time}
@@ -217,15 +225,13 @@ export function SettingsView({
             />
           </label>
         </div>
-        <p className="mt-3 text-xs text-neutral-400">
-          Activez aussi les rappels sur chaque résolution depuis son panneau. Envoi simulé pour la démo.
-        </p>
+        <p className="mt-3 text-xs text-neutral-400">{t('settings.remindersNote')}</p>
       </fieldset>
 
       <div className="mt-10 border-t border-neutral-100 pt-6">
         <GhostButton onClick={onRestart} className="-ml-5 text-neutral-500 hover:text-neutral-900">
           <RotateCcw className="size-3.5" aria-hidden />
-          Recommencer depuis le début
+          {t('settings.restart')}
         </GhostButton>
       </div>
     </section>

@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 
-type GhostButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+type GhostButtonProps = React.ComponentProps<'button'> & {
   variant?: 'outline' | 'fill'
   size?: 'sm' | 'md' | 'lg'
 }
