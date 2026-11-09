@@ -1,35 +1,19 @@
 'use client'
 
 import { useRef } from 'react'
-import { Check, ImagePlus, PenLine, RotateCcw } from 'lucide-react'
+import { BellRing, Check, ImagePlus, Palette, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { LEVELS, type Resolution } from '@/lib/resolutions'
+import { ALL_LEVELS, LEVELS, type ColorRules, type Level, type Pastel, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
 import { BACKGROUND_PRESETS, type BackgroundChoice } from './backgrounds'
+import { ColorSwatches } from './color-swatches'
+import { Switch } from './detail-panel'
+
+export type EmailSettings = { enabled: boolean; email: string; day: string; time: string }
+
+const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
 
 const panel = 'rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-sm sm:p-10'
-
-export function VisionView({ letter, onEdit }: { letter: string; onEdit: () => void }) {
-  return (
-    <section aria-labelledby="vision-heading" className={panel}>
-      <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">Lettre à votre vous du futur</p>
-      <h2 id="vision-heading" className="sr-only">
-        Vision
-      </h2>
-      {letter.trim() ? (
-        <blockquote className="mt-6 whitespace-pre-line font-serif text-2xl leading-relaxed text-neutral-900 sm:text-3xl">
-          {letter}
-        </blockquote>
-      ) : (
-        <p className="mt-6 font-serif text-2xl text-neutral-300">{"Vous n'avez pas encore écrit votre lettre."}</p>
-      )}
-      <GhostButton onClick={onEdit} className="-ml-5 mt-8 text-neutral-500 hover:text-neutral-900">
-        <PenLine className="size-3.5" aria-hidden />
-        {letter.trim() ? 'Modifier la lettre' : 'Écrire ma lettre'}
-      </GhostButton>
-    </section>
-  )
-}
 
 export function BilanView({ resolutions }: { resolutions: Resolution[] }) {
   const done = resolutions.filter((r) => r.completed).length
@@ -82,10 +66,26 @@ export function BilanView({ resolutions }: { resolutions: Resolution[] }) {
 type SettingsViewProps = {
   background: BackgroundChoice
   onBackground: (choice: BackgroundChoice) => void
+  colorRules: ColorRules
+  onColorRule: (level: Level, pastel: Pastel) => void
+  emailSettings: EmailSettings
+  onEmailSettings: (settings: EmailSettings) => void
   onRestart: () => void
 }
 
-export function SettingsView({ background, onBackground, onRestart }: SettingsViewProps) {
+const field =
+  'rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm text-neutral-800 transition-all duration-300 ease-in-out focus:border-neutral-400 focus:outline-none disabled:opacity-40'
+
+export function SettingsView({
+  background,
+  onBackground,
+  colorRules,
+  onColorRule,
+  emailSettings,
+  onEmailSettings,
+  onRestart,
+}: SettingsViewProps) {
+  const setEmail = (patch: Partial<EmailSettings>) => onEmailSettings({ ...emailSettings, ...patch })
   const fileRef = useRef<HTMLInputElement>(null)
   const swatch =
     'relative flex aspect-[4/3] items-end overflow-hidden rounded-2xl border bg-canvas bg-cover bg-center p-3 text-left text-xs font-medium text-neutral-700 transition-all duration-300 ease-in-out hover:shadow-md'
@@ -144,6 +144,82 @@ export function SettingsView({ background, onBackground, onRestart }: SettingsVi
           }}
         />
         <p className="mt-3 text-xs text-neutral-400">{"L'image reste sur votre appareil (simulation)."}</p>
+      </fieldset>
+
+      <fieldset className="mt-10 border-t border-neutral-100 pt-8">
+        <legend className="flex items-center gap-2 pt-8 text-xs uppercase tracking-[0.2em] text-neutral-400">
+          <Palette className="size-3.5" aria-hidden />
+          Couleurs par niveau
+        </legend>
+        <p className="mt-2 text-sm text-neutral-500">
+          Chaque résolution prend la couleur de son niveau, sauf si vous lui en choisissez une manuellement.
+        </p>
+        <ul className="mt-5 flex flex-col gap-4">
+          {ALL_LEVELS.map((l) => (
+            <li key={l.level} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex items-center gap-3 text-sm text-neutral-900">
+                <span
+                  className="rounded-full px-2.5 py-1 text-xs font-medium"
+                  style={{ backgroundColor: colorRules[l.level].bg, color: colorRules[l.level].ink }}
+                >
+                  {l.title}
+                </span>
+                {l.label}
+              </span>
+              <ColorSwatches
+                value={colorRules[l.level]}
+                onChange={(p) => p && onColorRule(l.level, p)}
+                label={`Couleur du ${l.title}`}
+              />
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+
+      <fieldset className="mt-10 border-t border-neutral-100">
+        <legend className="flex items-center gap-2 pt-8 text-xs uppercase tracking-[0.2em] text-neutral-400">
+          <BellRing className="size-3.5" aria-hidden />
+          Rappels par e-mail
+        </legend>
+        <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-800">
+          Recevoir un récapitulatif de mes check-ins
+          <Switch checked={emailSettings.enabled} onChange={(enabled) => setEmail({ enabled })} />
+        </label>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <label className="flex flex-col gap-1.5 text-xs text-neutral-500">
+            Adresse e-mail
+            <input
+              type="email"
+              value={emailSettings.email}
+              onChange={(e) => setEmail({ email: e.target.value })}
+              disabled={!emailSettings.enabled}
+              placeholder="vous@exemple.fr"
+              autoComplete="email"
+              className={field}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs text-neutral-500">
+            Jour
+            <select value={emailSettings.day} onChange={(e) => setEmail({ day: e.target.value })} disabled={!emailSettings.enabled} className={field}>
+              {DAYS.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs text-neutral-500">
+            Heure
+            <input
+              type="time"
+              value={emailSettings.time}
+              onChange={(e) => setEmail({ time: e.target.value })}
+              disabled={!emailSettings.enabled}
+              className={field}
+            />
+          </label>
+        </div>
+        <p className="mt-3 text-xs text-neutral-400">
+          Activez aussi les rappels sur chaque résolution depuis son panneau. Envoi simulé pour la démo.
+        </p>
       </fieldset>
 
       <div className="mt-10 border-t border-neutral-100 pt-6">

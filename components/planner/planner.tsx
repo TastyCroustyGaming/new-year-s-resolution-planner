@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { PASTELS, summarizeTitle, type Level, type Resolution, type Timeframe } from '@/lib/resolutions'
+import { createResolution, PASTELS, type OnboardingLevel, type Resolution } from '@/lib/resolutions'
 import { Progress } from './progress'
 import { StepLanding } from './step-landing'
 import { StepInput } from './step-input'
@@ -22,21 +22,7 @@ export function Planner() {
       const lastPastel = prev.at(-1)?.pastel
       const choices = PASTELS.filter((p) => p !== lastPastel)
       const pastel = choices[Math.floor(Math.random() * choices.length)]
-      return [
-        ...prev,
-        {
-          id: crypto.randomUUID(),
-          text,
-          title: summarizeTitle(text),
-          pastel,
-          level: null,
-          timeframe: null,
-          completed: false,
-          notes: '',
-          checkIns: 0,
-          ...position,
-        },
-      ]
+      return [...prev, createResolution(text, { pastel, ...position })]
     })
   }
 
@@ -70,7 +56,7 @@ export function Planner() {
             resolutions={resolutions}
             letter={letter}
             onUpdate={update}
-            onEditLetter={() => go(3)}
+            onAdd={(r) => setResolutions((prev) => [...prev, r])}
             onHome={() => go(0)}
             onRestart={restart}
           />
@@ -99,8 +85,7 @@ export function Planner() {
                 {step === 2 && (
                   <StepRate
                     resolutions={resolutions}
-                    onAssign={(id, level: Level | null) => update(id, { level })}
-                    onTimeframe={(id, timeframe: Timeframe | null) => update(id, { timeframe })}
+                    onAssign={(id, level: OnboardingLevel | null) => update(id, { level })}
                     onContinue={() => go(3)}
                   />
                 )}

@@ -4,17 +4,16 @@ import { useState } from 'react'
 import { motion, LayoutGroup } from 'motion/react'
 import { ArrowRight, GripVertical } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { LEVELS, TIMEFRAMES, type Level, type Resolution, type Timeframe } from '@/lib/resolutions'
+import { LEVELS, type OnboardingLevel as Level, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from './ghost-button'
 
 type StepRateProps = {
   resolutions: Resolution[]
   onAssign: (id: string, level: Level | null) => void
-  onTimeframe: (id: string, timeframe: Timeframe | null) => void
   onContinue: () => void
 }
 
-export function StepRate({ resolutions, onAssign, onTimeframe, onContinue }: StepRateProps) {
+export function StepRate({ resolutions, onAssign, onContinue }: StepRateProps) {
   const [dragOver, setDragOver] = useState<Level | 'pool' | null>(null)
   const unassigned = resolutions.filter((r) => r.level === null)
   const allAssigned = unassigned.length === 0
@@ -42,7 +41,7 @@ export function StepRate({ resolutions, onAssign, onTimeframe, onContinue }: Ste
           Évaluer l&apos;importance de vos résolutions
         </h2>
         <p className="mt-4 text-sm text-neutral-400">
-          Glissez chaque résolution, ou choisissez un niveau d&apos;un clic. Ajoutez un horizon si vous le souhaitez.
+          Glissez chaque résolution, ou choisissez un niveau d&apos;un clic.
         </p>
       </header>
 
@@ -80,7 +79,6 @@ export function StepRate({ resolutions, onAssign, onTimeframe, onContinue }: Ste
                   {items.map((r) => (
                     <div key={r.id} className="flex max-w-full flex-col items-start gap-2">
                       <RatePill resolution={r} onAssign={onAssign} />
-                      <TimeframePicker resolution={r} onChange={onTimeframe} />
                     </div>
                   ))}
                 </div>
@@ -151,37 +149,5 @@ function RatePill({
         })}
       </span>
     </motion.div>
-  )
-}
-
-function TimeframePicker({
-  resolution,
-  onChange,
-}: {
-  resolution: Resolution
-  onChange: (id: string, timeframe: Timeframe | null) => void
-}) {
-  return (
-    <div className="flex flex-wrap gap-1 pl-1" role="group" aria-label={`Horizon pour « ${resolution.text} » (optionnel)`}>
-      {TIMEFRAMES.map((t) => {
-        const active = resolution.timeframe === t.value
-        return (
-          <button
-            key={t.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(resolution.id, active ? null : t.value)}
-            className={cn(
-              'rounded-full border px-2.5 py-1 text-[11px] transition-all duration-300 ease-in-out',
-              active
-                ? 'border-neutral-900 bg-neutral-900 text-white'
-                : 'border-neutral-200 bg-white text-neutral-500 hover:border-neutral-400 hover:text-neutral-900',
-            )}
-          >
-            {t.label}
-          </button>
-        )
-      })}
-    </div>
   )
 }

@@ -1,14 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { BarChart3, Eye, LayoutGrid, Menu, Settings2 } from 'lucide-react'
+import { BarChart3, Eye, LayoutGrid, Mail, Menu, Settings2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export type DashboardView = 'resolutions' | 'vision' | 'bilan' | 'settings'
 
 const ITEMS: { view: DashboardView; label: string; icon: typeof Eye }[] = [
   { view: 'resolutions', label: 'Résolutions', icon: LayoutGrid },
-  { view: 'vision', label: 'Vision', icon: Eye },
+  { view: 'vision', label: 'Futur', icon: Mail },
   { view: 'bilan', label: 'Bilan', icon: BarChart3 },
   { view: 'settings', label: 'Paramètres', icon: Settings2 },
 ]

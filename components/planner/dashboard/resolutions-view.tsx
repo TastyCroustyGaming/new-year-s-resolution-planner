@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { LayoutGroup, motion } from 'motion/react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { LEVELS, type Level, type Resolution } from '@/lib/resolutions'
+import { ALL_LEVELS, effectivePastel, type ColorRules, type Level, type Resolution } from '@/lib/resolutions'
 import { ResolutionCard } from './resolution-card'
 
 type Filter = 'all' | Level
@@ -12,17 +12,18 @@ type Sort = 'asc' | 'desc'
 
 type ResolutionsViewProps = {
   resolutions: Resolution[]
+  colorRules: ColorRules
   selectedId: string | null
   onSelect: (id: string) => void
   onUpdate: (id: string, patch: Partial<Resolution>) => void
   onRequestAdvice: (id: string) => void
 }
 
-export function ResolutionsView({ resolutions, selectedId, onSelect, onUpdate, onRequestAdvice }: ResolutionsViewProps) {
+export function ResolutionsView({ resolutions, colorRules, selectedId, onSelect, onUpdate, onRequestAdvice }: ResolutionsViewProps) {
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('asc')
 
-  const levels = LEVELS.filter((l) => filter === 'all' || l.level === filter)
+  const levels = ALL_LEVELS.filter((l) => filter === 'all' || l.level === filter)
   const ordered = sort === 'asc' ? levels : [...levels].reverse()
 
   return (
@@ -33,7 +34,7 @@ export function ResolutionsView({ resolutions, selectedId, onSelect, onUpdate, o
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="Filtrer par importance" className="flex rounded-full border border-neutral-200/80 bg-white p-1">
-            {(['all', 1, 2, 3] as Filter[]).map((f) => (
+            {(['all', 1, 2, 3, 4] as Filter[]).map((f) => (
               <button
                 key={f}
                 type="button"
@@ -44,7 +45,7 @@ export function ResolutionsView({ resolutions, selectedId, onSelect, onUpdate, o
                   filter === f ? 'bg-neutral-900 text-white' : 'text-neutral-500 hover:text-neutral-900',
                 )}
               >
-                {f === 'all' ? 'Tous' : `Niveau ${f}`}
+                {f === 'all' ? 'Tous' : f === 4 ? 'Tâches' : `Niveau ${f}`}
               </button>
             ))}
           </div>
@@ -78,6 +79,7 @@ export function ResolutionsView({ resolutions, selectedId, onSelect, onUpdate, o
                   <ResolutionCard
                     key={r.id}
                     resolution={r}
+                    pastel={effectivePastel(r, colorRules)}
                     selected={r.id === selectedId}
                     onSelect={() => onSelect(r.id)}
                     onToggleComplete={() => onUpdate(r.id, { completed: !r.completed })}

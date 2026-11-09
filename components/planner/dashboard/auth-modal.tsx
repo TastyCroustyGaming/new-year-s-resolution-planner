@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, X } from 'lucide-react'
+import { ArrowRight, Check, X } from 'lucide-react'
 import { GhostButton } from '../ghost-button'
 
 type AuthModalProps = {
@@ -71,10 +71,22 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
               <X className="size-4" aria-hidden />
             </button>
 
-            <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">Kotoshi</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">Kotoshi+</p>
             <h2 id="auth-title" className="mt-3 text-balance font-serif text-3xl leading-tight tracking-tight text-neutral-950">
-              Connectez-vous pour conserver vos résolutions et débloquer les conseils IA
+              Votre coach IA, sans limite
             </h2>
+            <ul className="mt-5 flex flex-col gap-2 text-sm text-neutral-600">
+              {[
+                'Discussion libre avec le coach sur chaque résolution',
+                'Débrief IA complet à la fin de chaque objectif',
+                'Capsules temporelles à la date de votre choix',
+              ].map((f) => (
+                <li key={f} className="flex gap-2">
+                  <Check className="mt-0.5 size-4 shrink-0 text-neutral-900" aria-hidden />
+                  {f}
+                </li>
+              ))}
+            </ul>
 
             <GhostButton
               variant="outline"
@@ -118,7 +130,7 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
                   <ArrowRight className="size-4" aria-hidden />
                 </GhostButton>
               </div>
-              <p className="text-xs text-neutral-400">Pas de mot de passe. Nous vous enverrons un lien magique.</p>
+              <p className="text-xs text-neutral-400">Abonnement simulé pour la démo : aucun paiement ne sera demandé.</p>
             </form>
           </motion.div>
         </motion.div>
