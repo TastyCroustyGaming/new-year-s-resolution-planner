@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, ChevronDown, MessageCircle } from 'lucide-react'
+import { Check, ChevronDown, MessageCircle, Target } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
 import { endDate, targetCheckIns, type Pastel, type Resolution } from '@/lib/resolutions'
@@ -100,6 +100,29 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
           </motion.blockquote>
         )}
       </AnimatePresence>
+
+      {resolution.level !== 4 &&
+        (resolution.goals ? (
+          <p className="mt-3 flex items-start gap-1.5 text-sm leading-snug" style={{ color: pastel.ink }}>
+            <Target className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            <span className="sr-only">{t('goals.label')}:</span>
+            <span className="line-clamp-2">{resolution.goals}</span>
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              onSelect()
+              window.setTimeout(() => document.getElementById(`goals-${resolution.id}`)?.focus(), 350)
+            }}
+            className="mt-3 flex w-full items-center gap-2 rounded-xl border border-dashed border-black/15 px-3 py-2 text-left text-sm transition-colors duration-300 hover:bg-white/50"
+            style={{ color: pastel.ink }}
+          >
+            <Target className="size-3.5 shrink-0" aria-hidden />
+            {t('goals.title')}
+          </button>
+        ))}
 
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-black/5 pt-3">
         <GhostButton

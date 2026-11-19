@@ -31,6 +31,10 @@ export type Resolution = {
   completed: boolean
   debriefed: boolean
   notes: string
+  goals: string
+  presetId: string | null
+  canvasX: number | null
+  canvasY: number | null
   checkIns: number
   friction: Friction | null
 }
@@ -157,6 +161,10 @@ export function createResolution(text: string, lang: Lang, extra: Partial<Resolu
     completed: false,
     debriefed: false,
     notes: '',
+    goals: '',
+    presetId: null,
+    canvasX: null,
+    canvasY: null,
     checkIns: 0,
     friction: null,
     ...extra,

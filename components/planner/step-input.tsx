@@ -1,59 +1,21 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Plus, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Plus, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
+import { MORE_PRESETS, POPULAR_PRESETS, presetLabel, type Preset } from '@/lib/presets'
 import type { Resolution } from '@/lib/resolutions'
 import { GhostButton } from './ghost-button'
 
 const IDEAS: TKey[] = ['input.idea.0', 'input.idea.1', 'input.idea.2', 'input.idea.3']
 
-const PILL_HALF_WIDTH = 140
-const PILL_HALF_HEIGHT = 28
-const FLOATING_BUTTON_ZONE = 104
-
-type Position = { x: number; y: number }
-
 type StepInputProps = {
   resolutions: Resolution[]
-  onAdd: (text: string, position: Position) => void
+  onAdd: (text: string, presetId: string | null) => void
   onRemove: (id: string) => void
   onContinue: () => void
-}
-
-function visiblePosition(container: HTMLElement, existing: Resolution[]): Position {
-  let rect = container.getBoundingClientRect()
-  const visibleTop = Math.max(rect.top, 0)
-  const visibleBottom = Math.min(rect.bottom, window.innerHeight - FLOATING_BUTTON_ZONE)
-
-  if (visibleBottom - visibleTop < PILL_HALF_HEIGHT * 3) {
-    container.scrollIntoView({ block: 'center' })
-    rect = container.getBoundingClientRect()
-  }
-
-  const top = Math.max(rect.top, 0) - rect.top + PILL_HALF_HEIGHT
-  const bottom = Math.min(rect.bottom, window.innerHeight - FLOATING_BUTTON_ZONE) - rect.top - PILL_HALF_HEIGHT
-  const minY = (top / rect.height) * 100
-  const maxY = Math.max(minY, (bottom / rect.height) * 100)
-  const padX = Math.min(PILL_HALF_WIDTH, rect.width / 2)
-  const minX = (padX / rect.width) * 100
-  const maxX = 100 - minX
-
-  let best = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }
-  let bestDistance = -1
-  for (let attempt = 0; attempt < 32; attempt++) {
-    const candidate = { x: minX + Math.random() * (maxX - minX), y: minY + Math.random() * (maxY - minY) }
-    const nearest = existing.reduce(
-      (min, r) => Math.min(min, Math.hypot((r.x - candidate.x) * 1.6, r.y - candidate.y)),
-      Infinity,
-    )
-    if (nearest > bestDistance) {
-      bestDistance = nearest
-      best = candidate
-    }
-  }
-  return best
 }
 
 function RotatingPlaceholder() {
@@ -82,20 +44,66 @@ function RotatingPlaceholder() {
   )
 }
 
+function PresetPill({ preset, selected, onToggle }: { preset: Preset; selected: Resolution | undefined; onToggle: () => void }) {
+  const { lang } = useI18n()
+  return (
+    <motion.button
+      layout
+      type="button"
+      aria-pressed={Boolean(selected)}
+      onClick={onToggle}
+      whileTap={{ scale: 0.96 }}
+      className={cn(
+        'flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors duration-300 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20',
+        selected
+          ? 'border-transparent font-medium shadow-[0_8px_24px_-14px_rgba(0,0,0,0.25)]'
+          : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-950',
+      )}
+      style={selected ? { backgroundColor: selected.pastel.bg, color: selected.pastel.ink } : undefined}
+    >
+      <AnimatePresence initial={false}>
+        {selected && (
+          <motion.span
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 'auto', opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            className="overflow-hidden"
+          >
+            <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
+          </motion.span>
+        )}
+      </AnimatePresence>
+      {presetLabel(preset, lang)}
+    </motion.button>
+  )
+}
+
 export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInputProps) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [value, setValue] = useState('')
-  const canvasRef = useRef<HTMLDivElement>(null)
+  const [showMore, setShowMore] = useState(false)
+  const custom = resolutions.filter((r) => r.presetId === null)
+
+  function toggle(preset: Preset) {
+    const existing = resolutions.find((r) => r.presetId === preset.id)
+    if (existing) onRemove(existing.id)
+    else onAdd(presetLabel(preset, lang), preset.id)
+  }
 
   function submit() {
     const text = value.trim()
-    if (!text || !canvasRef.current) return
-    onAdd(text, visiblePosition(canvasRef.current, resolutions))
+    if (!text) return
+    onAdd(text, null)
     setValue('')
   }
 
+  const renderPills = (presets: Preset[]) =>
+    presets.map((p) => (
+      <PresetPill key={p.id} preset={p} selected={resolutions.find((r) => r.presetId === p.id)} onToggle={() => toggle(p)} />
+    ))
+
   return (
-    <section className="flex flex-col items-center">
+    <section className="mx-auto flex max-w-4xl flex-col items-center">
       <header className="text-center">
         <h2 className="font-serif text-4xl tracking-tight text-neutral-950 sm:text-5xl">{t('input.title')}</h2>
         <p id="resolution-hint" className="mt-4 text-sm text-neutral-400">
@@ -134,52 +142,76 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
         </GhostButton>
       </form>
 
-      <div
-        ref={canvasRef}
-        className="relative mt-8 h-[min(26rem,52dvh)] min-h-56 w-full overflow-hidden rounded-3xl"
-        aria-live="polite"
-        aria-label={t('input.canvas')}
-      >
-        <AnimatePresence>
-          {resolutions.length === 0 && (
-            <motion.p
-              key="empty"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 flex items-center justify-center text-sm text-neutral-300"
-            >
-              {t('input.empty')}
-            </motion.p>
-          )}
-          {resolutions.map((r, i) => (
+      <AnimatePresence initial={false}>
+        {custom.length > 0 && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="w-full overflow-hidden"
+          >
+            <p className="mt-8 text-center text-xs uppercase tracking-[0.2em] text-neutral-400">{t('input.custom')}</p>
+            <ul className="mt-3 flex flex-wrap justify-center gap-2" aria-live="polite">
+              <AnimatePresence>
+                {custom.map((r) => (
+                  <motion.li
+                    key={r.id}
+                    layout
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8 }}
+                    className="flex items-center gap-1 rounded-full py-2 pl-4 pr-1.5 text-sm font-medium"
+                    style={{ backgroundColor: r.pastel.bg, color: r.pastel.ink }}
+                  >
+                    <span className="max-w-[14rem] truncate">{r.text}</span>
+                    <button
+                      type="button"
+                      onClick={() => onRemove(r.id)}
+                      className="rounded-full p-1 opacity-50 transition-all duration-300 ease-in-out hover:bg-white/60 hover:opacity-100"
+                      aria-label={t('input.remove', { text: r.text })}
+                    >
+                      <X className="size-3.5" aria-hidden />
+                    </button>
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="mt-10 w-full" role="group" aria-label={t('input.presetsAria')}>
+        <div className="flex items-baseline justify-between gap-4">
+          <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">{t('input.popular')}</p>
+          <p className="text-xs tabular-nums text-neutral-400" aria-live="polite">
+            {t('input.selected', { n: resolutions.length })}
+          </p>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">{renderPills(POPULAR_PRESETS)}</div>
+
+        <button
+          type="button"
+          aria-expanded={showMore}
+          aria-controls="more-presets"
+          onClick={() => setShowMore((s) => !s)}
+          className="mt-6 flex items-center gap-1.5 rounded-full px-1 text-sm font-medium text-neutral-500 transition-colors duration-300 hover:text-neutral-950"
+        >
+          {showMore ? t('input.less') : `${t('input.more')} +`}
+          <ChevronDown className={cn('size-4 transition-transform duration-300', showMore && 'rotate-180')} aria-hidden />
+        </button>
+        <AnimatePresence initial={false}>
+          {showMore && (
             <motion.div
-              key={r.id}
-              initial={{ opacity: 0, scale: 0.6, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, scale: 0.8 }}
-              transition={{ type: 'spring', stiffness: 180, damping: 18 }}
-              className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${r.x}%`, top: `${r.y}%` }}
+              id="more-presets"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
             >
-              <motion.div
-                animate={{ y: [0, -6, 0] }}
-                transition={{ duration: 5 + (i % 3), repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 }}
-                className="group flex items-center gap-1 rounded-full py-2.5 pl-5 pr-2 text-sm font-medium shadow-[0_8px_30px_-12px_rgba(0,0,0,0.12)]"
-                style={{ backgroundColor: r.pastel.bg, color: r.pastel.ink }}
-              >
-                <span className="max-w-[12rem] truncate sm:max-w-[14rem]">{r.text}</span>
-                <button
-                  type="button"
-                  onClick={() => onRemove(r.id)}
-                  className="rounded-full p-1 opacity-40 transition-all duration-300 ease-in-out hover:bg-white/60 hover:opacity-100 focus-visible:opacity-100"
-                  aria-label={t('input.remove', { text: r.text })}
-                >
-                  <X className="size-3.5" aria-hidden />
-                </button>
-              </motion.div>
+              <div className="flex flex-wrap gap-2 pt-4">{renderPills(MORE_PRESETS)}</div>
             </motion.div>
-          ))}
+          )}
         </AnimatePresence>
       </div>
 

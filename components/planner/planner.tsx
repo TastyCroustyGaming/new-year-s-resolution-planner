@@ -20,12 +20,12 @@ export function Planner() {
   const [resolutions, setResolutions] = useState<Resolution[]>([])
   const [letter, setLetter] = useState('')
 
-  function addResolution(text: string, position: { x: number; y: number }) {
+  function addResolution(text: string, presetId: string | null) {
     setResolutions((prev) => {
       const lastPastel = prev.at(-1)?.pastel
       const choices = PASTELS.filter((p) => p !== lastPastel)
       const pastel = choices[Math.floor(Math.random() * choices.length)]
-      return [...prev, createResolution(text, lang, { pastel, ...position })]
+      return [...prev, createResolution(text, lang, { pastel, presetId, ...(presetId && { title: text }) })]
     })
   }
 

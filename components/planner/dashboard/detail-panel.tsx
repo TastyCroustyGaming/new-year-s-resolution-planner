@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { UIMessage } from 'ai'
 import { AnimatePresence, motion } from 'motion/react'
-import { BellRing, ChevronDown, Flag, Minus, Plus, Sparkles } from 'lucide-react'
+import { BellRing, ChevronDown, Flag, Minus, Plus, Sparkles, Target } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
 import {
@@ -116,6 +116,31 @@ function PanelContent({
         </div>
         <CompleteToggle completed={completed} label={resolution.title} onToggle={() => patch({ completed: !completed })} />
       </div>
+
+      {resolution.level !== 4 && (
+        <section
+          className="flex flex-col gap-2 rounded-2xl p-4"
+          style={{ backgroundColor: pastel.bg, color: pastel.ink }}
+        >
+          <label htmlFor={`goals-${id}`} className="flex items-center gap-2 text-sm font-medium">
+            <Target className="size-4" aria-hidden />
+            {t('goals.title')}
+          </label>
+          <textarea
+            id={`goals-${id}`}
+            value={resolution.goals}
+            onChange={(e) => patch({ goals: e.target.value })}
+            placeholder={t('goals.ph')}
+            aria-describedby={`goals-hint-${id}`}
+            maxLength={1000}
+            rows={3}
+            className="w-full resize-none rounded-xl border-0 bg-white/70 p-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20"
+          />
+          <p id={`goals-hint-${id}`} className="text-xs opacity-75">
+            {t('goals.hint')}
+          </p>
+        </section>
+      )}
 
       <section aria-labelledby="guide-heading" className="flex flex-col gap-2">
         <h3 id="guide-heading" className={sectionTitle}>

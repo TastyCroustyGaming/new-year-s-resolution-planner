@@ -16,6 +16,8 @@ import {
 import { LanguageSwitcher } from '../language-switcher'
 import { DashboardNav, type DashboardView } from './dashboard-nav'
 import { ResolutionsView } from './resolutions-view'
+import { CanvasView } from './canvas-view'
+import { LayoutSwitcher, type BoardLayout } from './layout-switcher'
 import { DetailPanel } from './detail-panel'
 import { AuthModal, type AuthMode } from './auth-modal'
 import { BilanView, SettingsView, type EmailSettings } from './secondary-views'
@@ -37,6 +39,7 @@ type DashboardProps = {
 export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRestart }: DashboardProps) {
   const { t } = useI18n()
   const [view, setView] = useState<DashboardView>('resolutions')
+  const [layout, setLayout] = useState<BoardLayout>('list')
   const [selectedId, setSelectedId] = useState<string | null>(resolutions[0]?.id ?? null)
   const [plan, setPlan] = useState<Plan>('free')
   const [authenticated, setAuthenticated] = useState(false)
@@ -113,7 +116,8 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
             >
               Kotoshi<span className="text-neutral-300">.</span>
             </button>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {view === 'resolutions' && <LayoutSwitcher layout={layout} onChange={setLayout} />}
               <LanguageSwitcher />
               <AccountButton
                 authenticated={authenticated}
@@ -150,7 +154,7 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
           <DashboardNav view={view} onChange={setView} />
 
           <main className="min-w-0 flex-1">
-            {view === 'resolutions' && (
+            {view === 'resolutions' && layout === 'list' && (
               <ResolutionsView
                 resolutions={resolutions}
                 colorRules={colorRules}
@@ -158,6 +162,15 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
                 onSelect={select}
                 onUpdate={onUpdate}
                 onRequestAdvice={select}
+              />
+            )}
+            {view === 'resolutions' && layout === 'canvas' && (
+              <CanvasView
+                resolutions={resolutions}
+                colorRules={colorRules}
+                selectedId={selectedId}
+                onSelect={select}
+                onUpdate={onUpdate}
               />
             )}
             {view === 'vision' && (

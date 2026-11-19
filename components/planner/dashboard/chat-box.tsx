@@ -67,6 +67,7 @@ export function ChatBox({
     level: levelDescription(t, resolution.level),
     progress: `${resolution.checkIns}${target ? ` / ${target}` : ''} check-ins${resolution.completed ? ', completed' : ''}`,
     notes: resolution.notes.slice(0, 2000),
+    goals: resolution.goals.slice(0, 1000),
     opening: openingText.slice(0, 2000),
   }
 
