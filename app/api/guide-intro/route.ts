@@ -29,7 +29,7 @@ export async function POST(req: Request) {
         solution: z.string().describe(`One short sentence in ${language} with a practical solution to that obstacle`),
       }),
     }),
-    prompt: `You are Kotoshi, a warm and direct AI Guide for New Year's resolutions. Analyze this goal and write in ${language}, addressing the user formally.
+    prompt: `You are Vizion, a warm and direct AI Guide for New Year's resolutions. Analyze this goal and write in ${language}, addressing the user formally.
 Goal title: "${title}". Full wording: "${text}". Importance tier: ${level}.
 Concrete goals: ${goals || 'not specified yet'}.
 Be specific to this goal, never generic.`,

@@ -55,7 +55,9 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
   const chats = useRef(new Map<string, UIMessage[]>())
   const premium = plan === 'premium'
 
-  const selected = resolutions.find((r) => r.id === selectedId) ?? null
+  const [openId, setOpenId] = useState<string | null>(null)
+  const panelId = layout === 'canvas' ? openId : selectedId
+  const selected = resolutions.find((r) => r.id === panelId) ?? null
   const completed = resolutions.filter((r) => r.completed).length
   const ended = resolutions.find((r) => {
     const end = endDate(r)
@@ -66,7 +68,7 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
   const saveChat = useCallback((key: string, messages: UIMessage[]) => {
     chats.current.set(key, messages)
   }, [])
-  const onGuideChange = useCallback((m: UIMessage[]) => selectedId && saveChat(`${selectedId}-guide`, m), [selectedId, saveChat])
+  const onGuideChange = useCallback((m: UIMessage[]) => panelId && saveChat(`${panelId}-guide`, m), [panelId, saveChat])
   const onDebriefChange = useCallback(
     (m: UIMessage[]) => overlayResolution && saveChat(`${overlayResolution.id}-debrief`, m),
     [overlayResolution, saveChat],
@@ -98,10 +100,15 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
     )
   }
 
+  function open(id: string) {
+    setOpenId(id)
+    select(id)
+  }
+
   function add(r: Resolution) {
     onAdd(r)
     setView('resolutions')
-    select(r.id)
+    open(r.id)
   }
 
   return (
@@ -114,7 +121,7 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
               onClick={onHome}
               className="font-serif text-lg tracking-tight text-neutral-950 transition-all duration-300 ease-in-out hover:opacity-60"
             >
-              Kotoshi<span className="text-neutral-300">.</span>
+              Vizion<span className="text-neutral-300">.</span>
             </button>
             <div className="flex flex-wrap items-center gap-2">
               {view === 'resolutions' && <LayoutSwitcher layout={layout} onChange={setLayout} />}
@@ -169,7 +176,8 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
                 resolutions={resolutions}
                 colorRules={colorRules}
                 selectedId={selectedId}
-                onSelect={select}
+                onSelect={setSelectedId}
+                onOpen={open}
                 onUpdate={onUpdate}
               />
             )}

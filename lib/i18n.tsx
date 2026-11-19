@@ -138,15 +138,20 @@ const DICT = {
   'layout.canvas': ['Vue Canva', 'Canvas view', 'Canvas-Ansicht'],
   'canvas.aria': ['Espace de travail libre', 'Free-form workspace', 'Freier Arbeitsbereich'],
   'canvas.hint': [
-    'Glissez les cartes pour les organiser. Cliquez pour ouvrir le Guide.',
-    'Drag cards to arrange them. Click to open the Guide.',
-    'Karten ziehen zum Anordnen. Klicken öffnet den Guide.',
+    '1 clic pour sélectionner et déplacer • Double-clic pour ouvrir les détails',
+    '1 click to select and move • Double-click to open details',
+    '1 Klick zum Auswählen und Verschieben • Doppelklick öffnet die Details',
   ],
   'canvas.arrange': ['Réorganiser automatiquement', 'Auto-arrange', 'Automatisch anordnen'],
   'canvas.zoomIn': ['Zoomer', 'Zoom in', 'Vergrößern'],
   'canvas.zoomOut': ['Dézoomer', 'Zoom out', 'Verkleinern'],
-  'canvas.reset': ['Réinitialiser la vue', 'Reset view', 'Ansicht zurücksetzen'],
-  'canvas.nodeAria': ['{title}, glisser pour déplacer', '{title}, drag to move', '{title}, zum Verschieben ziehen'],
+  'canvas.reset': ['Revenir à 100 %', 'Reset to 100%', 'Auf 100 % zurücksetzen'],
+  'canvas.fit': ['Recentrer', 'Fit to screen', 'Zentrieren'],
+  'canvas.nodeAria': [
+    '{title}, glisser pour déplacer, Entrée pour ouvrir',
+    '{title}, drag to move, Enter to open',
+    '{title}, zum Verschieben ziehen, Eingabe zum Öffnen',
+  ],
 
   'goals.title': ['Préciser mes objectifs concrets', 'Define my concrete goals', 'Meine konkreten Ziele festlegen'],
   'goals.ph': [
@@ -221,7 +226,7 @@ const DICT = {
   'cooldown.next': ['Prochain check-in disponible dans', 'Next check-in available in', 'Nächster Check-in verfügbar in'],
   'cooldown.dayUnit': ['j', 'd', 'T'],
 
-  'guide.name': ['Guide IA', 'AI Guide', 'KI-Begleiter'],
+  'guide.name': ['Vizion Guide', 'Vizion Guide', 'Vizion Guide'],
   'guide.q.1': [
     "Pourrais-tu m'expliquer plus précisément ton objectif « {title} » et ce que tu souhaites accomplir en premier ? C'est ton non-négociable de l'année, alors visons juste.",
     'Could you tell me more precisely about your goal "{title}" and what you want to achieve first? It\'s your non-negotiable this year, so let\'s aim true.',
@@ -246,7 +251,7 @@ const DICT = {
   'guide.micro': ['Micro-action recommandée', 'Recommended micro-action', 'Empfohlene Mikro-Aktion'],
   'guide.obstacle': ['Obstacle potentiel & solution', 'Potential obstacle & solution', 'Mögliches Hindernis & Lösung'],
   'guide.analyzing': ['Analyse de votre objectif…', 'Analyzing your goal…', 'Ihr Ziel wird analysiert…'],
-  'guide.typing': ['Kotoshi réfléchit…', 'Kotoshi is thinking…', 'Kotoshi denkt nach…'],
+  'guide.typing': ['Vizion Guide réfléchit…', 'Vizion Guide is thinking…', 'Vizion Guide denkt nach…'],
   'guide.error': [
     "Le guide n'a pas pu répondre. Réessayez dans un instant.",
     "The guide couldn't reply. Try again in a moment.",

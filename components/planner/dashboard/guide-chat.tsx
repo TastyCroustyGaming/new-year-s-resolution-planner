@@ -21,7 +21,7 @@ export function SubscriberBadge() {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-medium normal-case tracking-normal text-white">
       <Lock className="size-2.5" aria-hidden />
-      Kotoshi+
+      Vizion Guide
     </span>
   )
 }

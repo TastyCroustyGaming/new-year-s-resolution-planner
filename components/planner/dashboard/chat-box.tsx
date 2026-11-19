@@ -223,7 +223,7 @@ export function AssistantBubble({
       )}
       style={{ backgroundColor: pastel.bg, color: pastel.ink }}
     >
-      <span className="sr-only">Kotoshi : </span>
+      <span className="sr-only">Vizion : </span>
       {children}
     </motion.div>
   )
@@ -262,7 +262,7 @@ function PaywalledBubble({
       style={{ backgroundColor: pastel.bg, color: pastel.ink }}
     >
       <p className="whitespace-pre-wrap px-3.5 pt-2.5">
-        <span className="sr-only">Kotoshi : </span>
+        <span className="sr-only">Vizion : </span>
         {visible}
       </p>
       <div className={cn('relative px-3.5 pb-2.5', showActions ? 'min-h-40' : 'min-h-12')}>

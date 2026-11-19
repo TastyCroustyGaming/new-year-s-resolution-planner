@@ -7,7 +7,7 @@ const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
 const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], variable: '--font-instrument' })
 
 export const metadata: Metadata = {
-  title: 'Kotoshi — Planificateur de résolutions',
+  title: 'Vizion — Planificateur de résolutions',
   description: "Transformez vos résolutions du Nouvel An en habitudes concrètes. Un espace calme, assisté par l'IA.",
   generator: 'v0.app',
   icons: {
