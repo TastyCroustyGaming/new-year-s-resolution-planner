@@ -1,5 +1,6 @@
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
+import { guideModel } from '@/lib/ai'
 
 export const maxDuration = 30
 
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   const language = LANGUAGE_NAMES[lang]
 
   const { output } = await generateText({
-    model: 'openai/gpt-5.4-mini',
+    model: guideModel,
     output: Output.object({
       schema: z.object({
         friction: z.string().describe(`One or two sentences in ${language} naming the most likely friction point for this specific goal`),

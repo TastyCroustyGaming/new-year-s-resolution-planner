@@ -42,7 +42,7 @@ export function DetailPanel(props: DetailPanelProps) {
     <aside
       id="detail-panel"
       aria-label={t('detail.aria')}
-      className="w-full shrink-0 scroll-mt-6 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:w-[24rem] lg:overflow-y-auto lg:rounded-3xl xl:w-[28rem]"
+      className="w-full shrink-0 scroll-mt-6 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:w-[24rem] lg:overflow-y-auto lg:rounded-3xl scrollbar-subtle xl:w-[28rem]"
     >
       <AnimatePresence mode="wait">
         {resolution && pastel ? (

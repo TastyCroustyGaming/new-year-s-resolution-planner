@@ -106,7 +106,7 @@ export function ChatBox({
 
   return (
     <div className={cn('flex flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-neutral-50/60', className)}>
-      <div ref={scrollRef} className="flex min-h-40 flex-1 flex-col gap-3 overflow-y-auto p-3" aria-live="polite">
+      <div ref={scrollRef} className="flex min-h-40 flex-1 flex-col gap-3 overflow-y-auto p-3 scrollbar-subtle" aria-live="polite">
         {opening}
         {messages.map((m) => {
           const text = messageText(m)

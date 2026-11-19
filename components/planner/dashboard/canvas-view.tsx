@@ -1,5 +1,6 @@
 'use client'
 
+import { goalsPreview } from '@/lib/goals-preview'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { animate, motion, MotionConfig, useMotionValue } from 'motion/react'
 import { Check, LayoutGrid, Minus, MousePointerClick, Plus, ScanSearch, Target } from 'lucide-react'
@@ -343,7 +344,7 @@ function CanvasNode({ resolution, pastel, position, selected, onSelect, onOpen, 
       {resolution.goals && (
         <p className="flex items-start gap-1.5 text-xs leading-snug opacity-80">
           <Target className="mt-0.5 size-3 shrink-0" aria-hidden />
-          <span className="line-clamp-2">{resolution.goals}</span>
+          <span className="line-clamp-4 whitespace-pre-line break-words">{goalsPreview(resolution.goals)}</span>
         </p>
       )}
     </motion.div>

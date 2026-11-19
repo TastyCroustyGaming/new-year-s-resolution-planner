@@ -1,5 +1,6 @@
 import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage } from 'ai'
 import { z } from 'zod'
+import { guideModel } from '@/lib/ai'
 
 export const maxDuration = 30
 
@@ -41,7 +42,7 @@ ${c.goals ? 'Tailor every question and micro-action directly to these concrete g
       : `You already opened the conversation with these messages, which the user has read:\n${c.opening}\nContinue naturally from there.`
 
   const result = streamText({
-    model: 'openai/gpt-5.4-mini',
+    model: guideModel,
     system: `${persona}\n\n${mode}\n\n${context}`,
     messages: await convertToModelMessages(messages.slice(-20)),
   })
