@@ -4,24 +4,17 @@ import { useEffect } from 'react'
 import type { UIMessage } from 'ai'
 import { AnimatePresence, motion } from 'motion/react'
 import { Lock, Trophy, X } from 'lucide-react'
-import {
-  endDate,
-  formatDate,
-  FRICTIONS,
-  levelLabel,
-  targetCheckIns,
-  type Pastel,
-  type Resolution,
-} from '@/lib/resolutions'
+import { useI18n } from '@/lib/i18n'
+import { endDate, targetCheckIns, type Pastel, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
 import { ChatBox } from './chat-box'
-import { SubscriberBadge } from './ai-coach'
+import { SubscriberBadge } from './guide-chat'
 
 type CompletionOverlayProps = {
   resolution: Resolution | null
   pastel: Pastel | null
   subscribed: boolean
-  coachMessageCount: number
+  guideMessageCount: number
   debriefMessages: UIMessage[]
   onDebriefChange: (messages: UIMessage[]) => void
   onClose: (succeeded: boolean | null) => void
@@ -74,23 +67,24 @@ function Content({
   resolution,
   pastel,
   subscribed,
-  coachMessageCount,
+  guideMessageCount,
   debriefMessages,
   onDebriefChange,
   onClose,
   onSubscribe,
 }: CompletionOverlayProps & { resolution: Resolution; pastel: Pastel }) {
+  const { t, formatDate } = useI18n()
   const target = targetCheckIns(resolution)
   const percent = target ? Math.min(100, Math.round((resolution.checkIns / target) * 100)) : 0
   const end = endDate(resolution)
-  const friction = FRICTIONS.find((f) => f.value === resolution.friction)?.label
+  const friction = resolution.friction ? t(`friction.${resolution.friction}`) : null
 
   return (
     <div className="flex flex-col gap-6 rounded-[2rem] border border-neutral-200/80 bg-white p-6 shadow-2xl shadow-neutral-950/10 sm:p-10">
       <button
         type="button"
         onClick={() => onClose(null)}
-        aria-label="Fermer le débrief"
+        aria-label={t('done.close')}
         className="absolute right-5 top-5 rounded-full p-2 text-neutral-400 transition-all duration-300 ease-in-out hover:bg-neutral-100 hover:text-neutral-900"
       >
         <X className="size-4" aria-hidden />
@@ -101,7 +95,7 @@ function Content({
           <Trophy className="size-5" aria-hidden />
         </span>
         <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">
-          {end && end.getTime() <= Date.now() ? `Terminée le ${formatDate(end)}` : 'Clôture anticipée'}
+          {end && end.getTime() <= Date.now() ? t('done.endedOn', { date: formatDate(end) }) : t('done.early')}
         </p>
         <h2 id="debrief-title" className="text-balance font-serif text-4xl leading-tight tracking-tight text-neutral-950 sm:text-5xl">
           {resolution.title}
@@ -110,10 +104,10 @@ function Content({
 
       <dl className="grid grid-cols-2 gap-4 rounded-2xl p-5 sm:grid-cols-4" style={{ backgroundColor: pastel.bg, color: pastel.ink }}>
         {[
-          { label: 'Progression', value: `${percent} %` },
-          { label: 'Check-ins', value: `${resolution.checkIns}${target ? ` / ${target}` : ''}` },
-          { label: 'Échanges IA', value: coachMessageCount },
-          { label: 'Importance', value: resolution.level ? levelLabel(resolution.level) : '—' },
+          { label: t('done.progress'), value: `${percent} %` },
+          { label: t('done.checkins'), value: `${resolution.checkIns}${target ? ` / ${target}` : ''}` },
+          { label: t('done.ai'), value: guideMessageCount },
+          { label: t('done.importance'), value: resolution.level ? t(`level.${resolution.level}.label`) : '—' },
         ].map((s) => (
           <div key={s.label}>
             <dt className="text-[11px] uppercase tracking-[0.15em] opacity-70">{s.label}</dt>
@@ -126,13 +120,13 @@ function Content({
         <div className="flex flex-col gap-2 text-sm leading-relaxed text-neutral-600">
           {friction && (
             <p>
-              <span className="font-medium text-neutral-900">Principal frein : </span>
+              <span className="font-medium text-neutral-900">{t('done.friction')}</span>
               {friction}
             </p>
           )}
           {resolution.notes && (
             <p>
-              <span className="font-medium text-neutral-900">Vos notes : </span>
+              <span className="font-medium text-neutral-900">{t('done.notes')}</span>
               {resolution.notes}
             </p>
           )}
@@ -141,7 +135,7 @@ function Content({
 
       <section aria-labelledby="ai-debrief" className="flex flex-col gap-3">
         <h3 id="ai-debrief" className="flex items-center justify-between text-xs uppercase tracking-[0.2em] text-neutral-400">
-          Débrief IA
+          {t('done.debrief')}
           <SubscriberBadge />
         </h3>
         {subscribed ? (
@@ -151,16 +145,14 @@ function Content({
             mode="debrief"
             initialMessages={debriefMessages}
             onMessagesChange={onDebriefChange}
-            autoPrompt="Fais le bilan de ma résolution."
+            autoPrompt={t('done.autoPrompt')}
           />
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-neutral-200 p-5">
-            <p className="text-sm text-neutral-600">
-              Obtenez un résumé personnalisé de votre parcours, une note honnête et une discussion pour préparer la suite.
-            </p>
+            <p className="text-sm text-neutral-600">{t('done.pitch')}</p>
             <GhostButton size="sm" variant="fill" onClick={onSubscribe} className="border-neutral-200">
               <Lock className="size-3.5" aria-hidden />
-              Débloquer le débrief
+              {t('done.unlock')}
             </GhostButton>
           </div>
         )}
@@ -168,11 +160,11 @@ function Content({
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-neutral-100 pt-5">
         <GhostButton variant="outline" onClick={() => onClose(false)} className="border-neutral-200">
-          Pas cette fois
+          {t('done.notThisTime')}
         </GhostButton>
         <GhostButton variant="fill" onClick={() => onClose(true)} className="bg-neutral-900 text-white hover:bg-neutral-700">
           <Trophy className="size-4" aria-hidden />
-          Marquer comme réussie
+          {t('done.success')}
         </GhostButton>
       </div>
     </div>

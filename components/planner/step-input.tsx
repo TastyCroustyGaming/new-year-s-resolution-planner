@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Plus, X } from 'lucide-react'
+import { useI18n, type TKey } from '@/lib/i18n'
 import type { Resolution } from '@/lib/resolutions'
 import { GhostButton } from './ghost-button'
 
-const IDEAS = ['Lire 15 min par jour', 'Apprendre les bases du design', 'Courir un 5km', 'Méditer 5 min chaque matin']
+const IDEAS: TKey[] = ['input.idea.0', 'input.idea.1', 'input.idea.2', 'input.idea.3']
 
 const PILL_HALF_WIDTH = 140
 const PILL_HALF_HEIGHT = 28
@@ -56,6 +57,7 @@ function visiblePosition(container: HTMLElement, existing: Resolution[]): Positi
 }
 
 function RotatingPlaceholder() {
+  const { t } = useI18n()
   const [index, setIndex] = useState(0)
 
   useEffect(() => {
@@ -73,7 +75,7 @@ function RotatingPlaceholder() {
           exit={{ opacity: 0, y: -8, filter: 'blur(3px)' }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
-          {`Ex. ${IDEAS[index]}…`}
+          {t('input.example', { idea: t(IDEAS[index]) })}
         </motion.span>
       </AnimatePresence>
     </span>
@@ -81,6 +83,7 @@ function RotatingPlaceholder() {
 }
 
 export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInputProps) {
+  const { t } = useI18n()
   const [value, setValue] = useState('')
   const canvasRef = useRef<HTMLDivElement>(null)
 
@@ -94,9 +97,9 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
   return (
     <section className="flex flex-col items-center">
       <header className="text-center">
-        <h2 className="font-serif text-4xl tracking-tight text-neutral-950 sm:text-5xl">Écrivez vos résolutions</h2>
+        <h2 className="font-serif text-4xl tracking-tight text-neutral-950 sm:text-5xl">{t('input.title')}</h2>
         <p id="resolution-hint" className="mt-4 text-sm text-neutral-400">
-          Recommandé : 1-2 prioritaires, 2 importantes, 3 secondaires.
+          {t('input.hint')}
         </p>
       </header>
 
@@ -108,7 +111,7 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
         }}
       >
         <label htmlFor="resolution" className="sr-only">
-          Nouvelle résolution
+          {t('input.label')}
         </label>
         <div className="relative min-w-0 flex-1">
           {!value && <RotatingPlaceholder />}
@@ -127,7 +130,7 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
         </div>
         <GhostButton type="submit" variant="fill" disabled={!value.trim()}>
           <Plus className="size-4" aria-hidden />
-          Ajouter
+          {t('common.add')}
         </GhostButton>
       </form>
 
@@ -135,7 +138,7 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
         ref={canvasRef}
         className="relative mt-8 h-[min(26rem,52dvh)] min-h-56 w-full overflow-hidden rounded-3xl"
         aria-live="polite"
-        aria-label="Vos résolutions"
+        aria-label={t('input.canvas')}
       >
         <AnimatePresence>
           {resolutions.length === 0 && (
@@ -146,7 +149,7 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
               exit={{ opacity: 0 }}
               className="absolute inset-0 flex items-center justify-center text-sm text-neutral-300"
             >
-              Vos intentions apparaîtront ici.
+              {t('input.empty')}
             </motion.p>
           )}
           {resolutions.map((r, i) => (
@@ -170,7 +173,7 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
                   type="button"
                   onClick={() => onRemove(r.id)}
                   className="rounded-full p-1 opacity-40 transition-all duration-300 ease-in-out hover:bg-white/60 hover:opacity-100 focus-visible:opacity-100"
-                  aria-label={`Supprimer « ${r.text} »`}
+                  aria-label={t('input.remove', { text: r.text })}
                 >
                   <X className="size-3.5" aria-hidden />
                 </button>
@@ -189,7 +192,7 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
             className="fixed bottom-8 right-8 z-20"
           >
             <GhostButton variant="fill" size="lg" onClick={onContinue} className="group bg-white/80 backdrop-blur">
-              Continuer
+              {t('common.continue')}
               <ArrowRight
                 className="size-4 transition-transform duration-300 ease-in-out group-hover:translate-x-1"
                 aria-hidden

@@ -2,18 +2,22 @@
 
 import { useCallback, useRef, useState } from 'react'
 import type { UIMessage } from 'ai'
+import { Crown, LogIn, UserRound } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import {
   DEFAULT_COLOR_RULES,
   effectivePastel,
   endDate,
   type Capsule,
   type ColorRules,
+  type Plan,
   type Resolution,
 } from '@/lib/resolutions'
+import { LanguageSwitcher } from '../language-switcher'
 import { DashboardNav, type DashboardView } from './dashboard-nav'
 import { ResolutionsView } from './resolutions-view'
 import { DetailPanel } from './detail-panel'
-import { AuthModal } from './auth-modal'
+import { AuthModal, type AuthMode } from './auth-modal'
 import { BilanView, SettingsView, type EmailSettings } from './secondary-views'
 import { CapsuleView, defaultUnlockDate } from './capsule-view'
 import { AddMenu } from './add-menu'
@@ -31,19 +35,22 @@ type DashboardProps = {
 }
 
 export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRestart }: DashboardProps) {
+  const { t } = useI18n()
   const [view, setView] = useState<DashboardView>('resolutions')
   const [selectedId, setSelectedId] = useState<string | null>(resolutions[0]?.id ?? null)
-  const [subscribed, setSubscribed] = useState(false)
-  const [subscribeOpen, setSubscribeOpen] = useState(false)
+  const [plan, setPlan] = useState<Plan>('free')
+  const [authenticated, setAuthenticated] = useState(false)
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null)
   const [background, setBackground] = useState<BackgroundChoice>({ kind: 'plain' })
-  const [banner, setBanner] = useState('Ne perdez pas de vue vos rêves')
+  const [banner, setBanner] = useState<string | null>(null)
   const [colorRules, setColorRules] = useState<ColorRules>(DEFAULT_COLOR_RULES)
-  const [emailSettings, setEmailSettings] = useState<EmailSettings>({ enabled: false, email: '', day: 'Dimanche', time: '09:00' })
+  const [emailSettings, setEmailSettings] = useState<EmailSettings>({ enabled: false, email: '', day: 6, time: '09:00' })
   const [capsules, setCapsules] = useState<Capsule[]>(() =>
     letter.trim() ? [{ id: 'onboarding-letter', text: letter.trim(), createdAt: Date.now(), unlockAt: defaultUnlockDate() }] : [],
   )
   const [debriefId, setDebriefId] = useState<string | null>(null)
   const chats = useRef(new Map<string, UIMessage[]>())
+  const premium = plan === 'premium'
 
   const selected = resolutions.find((r) => r.id === selectedId) ?? null
   const completed = resolutions.filter((r) => r.completed).length
@@ -56,7 +63,7 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
   const saveChat = useCallback((key: string, messages: UIMessage[]) => {
     chats.current.set(key, messages)
   }, [])
-  const onCoachChange = useCallback((m: UIMessage[]) => selectedId && saveChat(`${selectedId}-coach`, m), [selectedId, saveChat])
+  const onGuideChange = useCallback((m: UIMessage[]) => selectedId && saveChat(`${selectedId}-guide`, m), [selectedId, saveChat])
   const onDebriefChange = useCallback(
     (m: UIMessage[]) => overlayResolution && saveChat(`${overlayResolution.id}-debrief`, m),
     [overlayResolution, saveChat],
@@ -71,6 +78,15 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
     },
     [overlayResolution, onUpdate],
   )
+  const closeAuth = useCallback(() => setAuthMode(null), [])
+  const openUpgrade = useCallback(() => setAuthMode('premium'), [])
+  const openSignIn = useCallback(() => setAuthMode('signin'), [])
+
+  function authenticate() {
+    setAuthenticated(true)
+    if (authMode === 'premium') setPlan('premium')
+    setAuthMode(null)
+  }
 
   function select(id: string) {
     setSelectedId(id)
@@ -88,8 +104,8 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
   return (
     <div className="min-h-dvh bg-canvas bg-cover bg-fixed bg-center" style={backgroundStyle(background)}>
       <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-8 px-4 pb-28 pt-6 sm:px-6 lg:pt-8">
-        <header className="flex flex-col gap-6 rounded-3xl border border-neutral-200/80 bg-white/80 px-6 py-8 shadow-sm backdrop-blur sm:px-10 sm:py-10 md:flex-row md:items-end md:justify-between">
-          <div className="min-w-0 flex-1">
+        <header className="flex flex-col gap-6 rounded-3xl border border-neutral-200/80 bg-white/80 px-6 py-6 shadow-sm backdrop-blur sm:px-10 sm:py-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
               onClick={onHome}
@@ -97,26 +113,37 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
             >
               Kotoshi<span className="text-neutral-300">.</span>
             </button>
-            <h1 className="mt-6">
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher />
+              <AccountButton
+                authenticated={authenticated}
+                premium={premium}
+                onSignIn={openSignIn}
+                onUpgrade={openUpgrade}
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <h1 className="min-w-0 flex-1">
               <EditableText
-                value={banner}
+                value={banner ?? t('dash.banner')}
                 onChange={setBanner}
-                label="Titre du dashboard"
+                label={t('dash.bannerLabel')}
                 maxLength={60}
                 className="-ml-2 px-2 font-serif text-4xl leading-[1.1] tracking-tight text-neutral-950 sm:text-5xl lg:text-6xl"
               />
             </h1>
+            <dl className="flex shrink-0 gap-8 text-sm">
+              <div>
+                <dt className="text-xs uppercase tracking-[0.2em] text-neutral-400">{t('dash.resolutions')}</dt>
+                <dd className="mt-1 font-serif text-3xl tabular-nums text-neutral-950">{resolutions.length}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-[0.2em] text-neutral-400">{t('dash.completed')}</dt>
+                <dd className="mt-1 font-serif text-3xl tabular-nums text-neutral-950">{completed}</dd>
+              </div>
+            </dl>
           </div>
-          <dl className="flex shrink-0 gap-8 text-sm">
-            <div>
-              <dt className="text-xs uppercase tracking-[0.2em] text-neutral-400">Résolutions</dt>
-              <dd className="mt-1 font-serif text-3xl tabular-nums text-neutral-950">{resolutions.length}</dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-[0.2em] text-neutral-400">Complétées</dt>
-              <dd className="mt-1 font-serif text-3xl tabular-nums text-neutral-950">{completed}</dd>
-            </div>
-          </dl>
         </header>
 
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -136,9 +163,9 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
             {view === 'vision' && (
               <CapsuleView
                 capsules={capsules}
-                subscribed={subscribed}
+                subscribed={premium}
                 onAdd={(c) => setCapsules((prev) => [...prev, c])}
-                onSubscribe={() => setSubscribeOpen(true)}
+                onSubscribe={openUpgrade}
               />
             )}
             {view === 'bilan' && <BilanView resolutions={resolutions} />}
@@ -159,11 +186,12 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
             <DetailPanel
               resolution={selected}
               pastel={selected ? effectivePastel(selected, colorRules) : null}
-              subscribed={subscribed}
-              chatMessages={selected ? (chats.current.get(`${selected.id}-coach`) ?? []) : []}
-              onChatChange={onCoachChange}
+              plan={plan}
+              chatMessages={selected ? (chats.current.get(`${selected.id}-guide`) ?? []) : []}
+              onChatChange={onGuideChange}
               onUpdate={onUpdate}
-              onSubscribe={() => setSubscribeOpen(true)}
+              onUpgrade={openUpgrade}
+              onSignIn={openSignIn}
               onDebrief={setDebriefId}
             />
           )}
@@ -175,26 +203,68 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
       <CompletionOverlay
         resolution={overlayResolution}
         pastel={overlayResolution ? effectivePastel(overlayResolution, colorRules) : null}
-        subscribed={subscribed}
-        coachMessageCount={
+        subscribed={premium}
+        guideMessageCount={
           overlayResolution
-            ? (chats.current.get(`${overlayResolution.id}-coach`) ?? []).filter((m) => m.role === 'user').length
+            ? (chats.current.get(`${overlayResolution.id}-guide`) ?? []).filter((m) => m.role === 'user').length
             : 0
         }
         debriefMessages={overlayResolution ? (chats.current.get(`${overlayResolution.id}-debrief`) ?? []) : []}
         onDebriefChange={onDebriefChange}
         onClose={closeOverlay}
-        onSubscribe={() => setSubscribeOpen(true)}
+        onSubscribe={openUpgrade}
       />
 
-      <AuthModal
-        open={subscribeOpen}
-        onClose={() => setSubscribeOpen(false)}
-        onAuthenticated={() => {
-          setSubscribed(true)
-          setSubscribeOpen(false)
-        }}
-      />
+      <AuthModal mode={authMode} onClose={closeAuth} onAuthenticated={authenticate} />
     </div>
+  )
+}
+
+function AccountButton({
+  authenticated,
+  premium,
+  onSignIn,
+  onUpgrade,
+}: {
+  authenticated: boolean
+  premium: boolean
+  onSignIn: () => void
+  onUpgrade: () => void
+}) {
+  const { t } = useI18n()
+  const base =
+    'flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all duration-300 ease-in-out'
+
+  if (premium) {
+    return (
+      <span className={`${base} bg-neutral-900 text-white`}>
+        <Crown className="size-3.5" aria-hidden />
+        {t('account.premium')}
+      </span>
+    )
+  }
+  if (authenticated) {
+    return (
+      <span className="flex items-center gap-1">
+        <span className={`${base} border border-neutral-200/80 bg-white text-neutral-600`}>
+          <UserRound className="size-3.5" aria-hidden />
+          {t('account.free')}
+        </span>
+        <button type="button" onClick={onUpgrade} className={`${base} bg-neutral-900 text-white hover:bg-neutral-700`}>
+          <Crown className="size-3.5" aria-hidden />
+          {t('account.upgrade')}
+        </button>
+      </span>
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={onSignIn}
+      className={`${base} border border-neutral-200/80 bg-white text-neutral-700 hover:border-neutral-400 hover:text-neutral-950`}
+    >
+      <LogIn className="size-3.5" aria-hidden />
+      {t('account.signIn')}
+    </button>
   )
 }

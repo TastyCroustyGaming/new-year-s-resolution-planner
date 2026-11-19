@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion, LayoutGroup } from 'motion/react'
 import { ArrowRight, GripVertical } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 import { LEVELS, type OnboardingLevel as Level, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from './ghost-button'
 
@@ -14,6 +15,7 @@ type StepRateProps = {
 }
 
 export function StepRate({ resolutions, onAssign, onContinue }: StepRateProps) {
+  const { t } = useI18n()
   const [dragOver, setDragOver] = useState<Level | 'pool' | null>(null)
   const unassigned = resolutions.filter((r) => r.level === null)
   const allAssigned = unassigned.length === 0
@@ -37,12 +39,8 @@ export function StepRate({ resolutions, onAssign, onContinue }: StepRateProps) {
   return (
     <section className="flex flex-col">
       <header className="text-center">
-        <h2 className="text-balance font-serif text-4xl tracking-tight text-neutral-950 sm:text-5xl">
-          Évaluer l&apos;importance de vos résolutions
-        </h2>
-        <p className="mt-4 text-sm text-neutral-400">
-          Glissez chaque résolution, ou choisissez un niveau d&apos;un clic.
-        </p>
+        <h2 className="text-balance font-serif text-4xl tracking-tight text-neutral-950 sm:text-5xl">{t('rate.title')}</h2>
+        <p className="mt-4 text-sm text-neutral-400">{t('rate.hint')}</p>
       </header>
 
       <LayoutGroup>
@@ -54,32 +52,30 @@ export function StepRate({ resolutions, onAssign, onContinue }: StepRateProps) {
           )}
         >
           {unassigned.length === 0 ? (
-            <p className="text-sm text-neutral-300">Toutes vos résolutions sont classées.</p>
+            <p className="text-sm text-neutral-300">{t('rate.allSorted')}</p>
           ) : (
             unassigned.map((r) => <RatePill key={r.id} resolution={r} onAssign={onAssign} />)
           )}
         </div>
 
         <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {LEVELS.map((col) => {
-            const items = resolutions.filter((r) => r.level === col.level)
+          {LEVELS.map((level) => {
+            const items = resolutions.filter((r) => r.level === level)
             return (
               <div
-                key={col.level}
-                {...dropHandlers(col.level)}
+                key={level}
+                {...dropHandlers(level)}
                 className={cn(
                   'flex min-h-72 flex-col rounded-3xl bg-neutral-50/70 p-6 transition-all duration-300',
-                  dragOver === col.level && 'bg-neutral-100 ring-1 ring-neutral-300',
+                  dragOver === level && 'bg-neutral-100 ring-1 ring-neutral-300',
                 )}
               >
-                <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">{col.title}</p>
-                <h3 className="mt-2 text-lg font-medium text-neutral-900">{col.label}</h3>
-                <p className="mt-1 text-sm text-neutral-400">{col.legend}</p>
+                <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">{t(`level.${level}.title`)}</p>
+                <h3 className="mt-2 text-lg font-medium text-neutral-900">{t(`level.${level}.label`)}</h3>
+                <p className="mt-1 text-sm text-neutral-400">{t(`level.${level}.legend`)}</p>
                 <div className="mt-6 flex flex-col items-start gap-4">
                   {items.map((r) => (
-                    <div key={r.id} className="flex max-w-full flex-col items-start gap-2">
-                      <RatePill resolution={r} onAssign={onAssign} />
-                    </div>
+                    <RatePill key={r.id} resolution={r} onAssign={onAssign} />
                   ))}
                 </div>
               </div>
@@ -90,7 +86,7 @@ export function StepRate({ resolutions, onAssign, onContinue }: StepRateProps) {
 
       <div className="mt-12 flex flex-col items-center gap-3">
         <GhostButton variant="fill" size="lg" onClick={onContinue} disabled={!allAssigned} className="group">
-          Continuer vers la vision
+          {t('rate.continue')}
           <ArrowRight
             className="size-4 transition-transform duration-300 ease-in-out group-hover:translate-x-1"
             aria-hidden
@@ -98,7 +94,7 @@ export function StepRate({ resolutions, onAssign, onContinue }: StepRateProps) {
         </GhostButton>
         {!allAssigned && (
           <p className="text-xs text-neutral-400">
-            {unassigned.length} résolution{unassigned.length > 1 ? 's' : ''} à classer
+            {t(unassigned.length > 1 ? 'rate.remaining.other' : 'rate.remaining.one', { n: unassigned.length })}
           </p>
         )}
       </div>
@@ -106,13 +102,8 @@ export function StepRate({ resolutions, onAssign, onContinue }: StepRateProps) {
   )
 }
 
-function RatePill({
-  resolution,
-  onAssign,
-}: {
-  resolution: Resolution
-  onAssign: (id: string, level: Level | null) => void
-}) {
+function RatePill({ resolution, onAssign }: { resolution: Resolution; onAssign: (id: string, level: Level | null) => void }) {
+  const { t } = useI18n()
   return (
     <motion.div
       layout
@@ -128,22 +119,22 @@ function RatePill({
     >
       <GripVertical className="size-3.5 shrink-0 opacity-40" aria-hidden />
       <span className="truncate">{resolution.text}</span>
-      <span className="ml-1 flex shrink-0 items-center gap-0.5" role="group" aria-label="Choisir un niveau">
-        {LEVELS.map((l) => {
-          const active = resolution.level === l.level
+      <span className="ml-1 flex shrink-0 items-center gap-0.5" role="group" aria-label={t('rate.chooseLevel')}>
+        {LEVELS.map((level) => {
+          const active = resolution.level === level
           return (
             <button
-              key={l.level}
+              key={level}
               type="button"
-              onClick={() => onAssign(resolution.id, active ? null : l.level)}
+              onClick={() => onAssign(resolution.id, active ? null : level)}
               aria-pressed={active}
-              aria-label={`${l.title} : ${l.label}`}
+              aria-label={`${t(`level.${level}.title`)} : ${t(`level.${level}.label`)}`}
               className={cn(
                 'flex size-6 items-center justify-center rounded-full text-[11px] tabular-nums transition-all duration-300 ease-in-out',
                 active ? 'bg-white/90 text-neutral-900' : 'opacity-50 hover:bg-white/60 hover:opacity-100',
               )}
             >
-              {l.level}
+              {level}
             </button>
           )
         })}

@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, ChevronDown, Sparkles } from 'lucide-react'
+import { Check, ChevronDown, MessageCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { endDate, formatDate, targetCheckIns, type Pastel, type Resolution } from '@/lib/resolutions'
+import { useI18n } from '@/lib/i18n'
+import { endDate, targetCheckIns, type Pastel, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
 
 type ResolutionCardProps = {
@@ -17,6 +18,7 @@ type ResolutionCardProps = {
 }
 
 export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggleComplete, onRequestAdvice }: ResolutionCardProps) {
+  const { t, formatDate } = useI18n()
   const [expanded, setExpanded] = useState(false)
   const { completed } = resolution
   const end = endDate(resolution)
@@ -49,10 +51,7 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
             className="block max-w-full text-left focus:outline-none focus-visible:underline"
           >
             <h3
-              className={cn(
-                'truncate text-lg font-medium transition-all duration-300 ease-in-out',
-                completed && 'line-through opacity-50',
-              )}
+              className={cn('truncate text-lg font-medium transition-all duration-300 ease-in-out', completed && 'line-through opacity-50')}
               style={{ color: pastel.ink }}
             >
               {resolution.title}
@@ -60,11 +59,13 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
           </button>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: pastel.ink }}>
             {resolution.level === 4 ? (
-              <span className="opacity-70">Tâche</span>
+              <span className="opacity-70">{t('card.task')}</span>
             ) : (
               <>
-                <span className="opacity-70">{end ? `Jusqu'au ${formatDate(end)}` : 'Horizon à définir'}</span>
-                {target !== null && <span className="tabular-nums opacity-70">{resolution.checkIns} / {target} check-ins</span>}
+                <span className="opacity-70">{end ? t('card.until', { date: formatDate(end) }) : t('card.noHorizon')}</span>
+                {target !== null && (
+                  <span className="tabular-nums opacity-70">{t('card.checkins', { n: resolution.checkIns, target })}</span>
+                )}
               </>
             )}
             <AnimatePresence>
@@ -76,7 +77,7 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
                   className="rounded-full px-2 py-0.5 font-medium"
                   style={{ backgroundColor: 'var(--color-sage)', color: 'var(--color-sage-ink)' }}
                 >
-                  Complétée
+                  {t('card.completed')}
                 </motion.span>
               )}
             </AnimatePresence>
@@ -94,7 +95,7 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
             className="overflow-hidden"
           >
             <p className="mt-4 rounded-xl bg-white/60 p-4 font-serif text-lg leading-snug" style={{ color: pastel.ink }}>
-              « {resolution.text} »
+              {`“${resolution.text}”`}
             </p>
           </motion.blockquote>
         )}
@@ -111,38 +112,30 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
           }}
           className="-ml-2 text-neutral-600 hover:border-transparent hover:bg-white/60 hover:text-neutral-900"
         >
-          {expanded ? 'Masquer' : "Voir l'intention"}
-          <ChevronDown
-            className={cn('size-3.5 transition-transform duration-300 ease-in-out', expanded && 'rotate-180')}
-            aria-hidden
-          />
+          {expanded ? t('card.hide') : t('card.show')}
+          <ChevronDown className={cn('size-3.5 transition-transform duration-300 ease-in-out', expanded && 'rotate-180')} aria-hidden />
         </GhostButton>
-        <GhostButton
-          size="sm"
-          variant="fill"
-          onClick={(e) => {
-            e.stopPropagation()
-            onRequestAdvice()
-          }}
-          className="-mr-2 bg-white/60"
-        >
-          <Sparkles className="size-3.5" aria-hidden />
-          Coach IA
-        </GhostButton>
+        {resolution.level !== 4 && (
+          <GhostButton
+            size="sm"
+            variant="fill"
+            onClick={(e) => {
+              e.stopPropagation()
+              onRequestAdvice()
+            }}
+            className="-mr-2 bg-white/60"
+          >
+            <MessageCircle className="size-3.5" aria-hidden />
+            {t('guide.name')}
+          </GhostButton>
+        )}
       </div>
     </motion.article>
   )
 }
 
-export function CompleteToggle({
-  completed,
-  label,
-  onToggle,
-}: {
-  completed: boolean
-  label: string
-  onToggle: () => void
-}) {
+export function CompleteToggle({ completed, label, onToggle }: { completed: boolean; label: string; onToggle: () => void }) {
+  const { t } = useI18n()
   return (
     <button
       type="button"
@@ -151,7 +144,7 @@ export function CompleteToggle({
         onToggle()
       }}
       aria-pressed={completed}
-      aria-label={completed ? `Marquer « ${label} » comme non complétée` : `Marquer « ${label} » comme complétée`}
+      aria-label={t(completed ? 'toggle.undone' : 'toggle.done', { label })}
       className={cn(
         'relative mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ease-in-out',
         completed
