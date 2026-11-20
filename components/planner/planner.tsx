@@ -20,12 +20,12 @@ export function Planner() {
   const [resolutions, setResolutions] = useState<Resolution[]>([])
   const [letter, setLetter] = useState('')
 
-  function addResolution(text: string, position: { x: number; y: number }) {
+  function addResolution(text: string, presetId: string | null) {
     setResolutions((prev) => {
       const lastPastel = prev.at(-1)?.pastel
       const choices = PASTELS.filter((p) => p !== lastPastel)
       const pastel = choices[Math.floor(Math.random() * choices.length)]
-      return [...prev, createResolution(text, lang, { pastel, ...position })]
+      return [...prev, createResolution(text, lang, { pastel, presetId, ...(presetId && { title: text }) })]
     })
   }
 
@@ -68,7 +68,7 @@ export function Planner() {
         <motion.div key="tunnel" {...transition} className="flex min-h-dvh flex-col bg-white">
           <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8">
             <button type="button" onClick={() => go(0)} className="font-serif text-xl tracking-tight text-neutral-950">
-              Kotoshi<span className="text-neutral-300">.</span>
+              Vizion<span className="text-neutral-300">.</span>
             </button>
             <div className="flex items-center gap-6">
               {step > 0 && <Progress step={step} onNavigate={go} />}

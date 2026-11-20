@@ -78,7 +78,7 @@ export function AuthModal({ mode, onClose, onAuthenticated }: AuthModalProps) {
 
             {mode === 'premium' ? (
               <>
-                <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">Kotoshi+</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">Vizion+</p>
                 <h2 id="auth-title" className="mt-3 text-balance font-serif text-3xl leading-tight tracking-tight text-neutral-950">
                   {t('auth.premium.title')}
                 </h2>

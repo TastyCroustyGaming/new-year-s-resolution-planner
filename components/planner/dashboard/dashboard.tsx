@@ -16,6 +16,8 @@ import {
 import { LanguageSwitcher } from '../language-switcher'
 import { DashboardNav, type DashboardView } from './dashboard-nav'
 import { ResolutionsView } from './resolutions-view'
+import { CanvasView } from './canvas-view'
+import { LayoutSwitcher, type BoardLayout } from './layout-switcher'
 import { DetailPanel } from './detail-panel'
 import { AuthModal, type AuthMode } from './auth-modal'
 import { BilanView, SettingsView, type EmailSettings } from './secondary-views'
@@ -37,6 +39,7 @@ type DashboardProps = {
 export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRestart }: DashboardProps) {
   const { t } = useI18n()
   const [view, setView] = useState<DashboardView>('resolutions')
+  const [layout, setLayout] = useState<BoardLayout>('list')
   const [selectedId, setSelectedId] = useState<string | null>(resolutions[0]?.id ?? null)
   const [plan, setPlan] = useState<Plan>('free')
   const [authenticated, setAuthenticated] = useState(false)
@@ -52,7 +55,9 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
   const chats = useRef(new Map<string, UIMessage[]>())
   const premium = plan === 'premium'
 
-  const selected = resolutions.find((r) => r.id === selectedId) ?? null
+  const [openId, setOpenId] = useState<string | null>(null)
+  const panelId = layout === 'canvas' ? openId : selectedId
+  const selected = resolutions.find((r) => r.id === panelId) ?? null
   const completed = resolutions.filter((r) => r.completed).length
   const ended = resolutions.find((r) => {
     const end = endDate(r)
@@ -63,7 +68,7 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
   const saveChat = useCallback((key: string, messages: UIMessage[]) => {
     chats.current.set(key, messages)
   }, [])
-  const onGuideChange = useCallback((m: UIMessage[]) => selectedId && saveChat(`${selectedId}-guide`, m), [selectedId, saveChat])
+  const onGuideChange = useCallback((m: UIMessage[]) => panelId && saveChat(`${panelId}-guide`, m), [panelId, saveChat])
   const onDebriefChange = useCallback(
     (m: UIMessage[]) => overlayResolution && saveChat(`${overlayResolution.id}-debrief`, m),
     [overlayResolution, saveChat],
@@ -95,10 +100,15 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
     )
   }
 
+  function open(id: string) {
+    setOpenId(id)
+    select(id)
+  }
+
   function add(r: Resolution) {
     onAdd(r)
     setView('resolutions')
-    select(r.id)
+    open(r.id)
   }
 
   return (
@@ -111,9 +121,10 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
               onClick={onHome}
               className="font-serif text-lg tracking-tight text-neutral-950 transition-all duration-300 ease-in-out hover:opacity-60"
             >
-              Kotoshi<span className="text-neutral-300">.</span>
+              Vizion<span className="text-neutral-300">.</span>
             </button>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {view === 'resolutions' && <LayoutSwitcher layout={layout} onChange={setLayout} />}
               <LanguageSwitcher />
               <AccountButton
                 authenticated={authenticated}
@@ -150,7 +161,7 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
           <DashboardNav view={view} onChange={setView} />
 
           <main className="min-w-0 flex-1">
-            {view === 'resolutions' && (
+            {view === 'resolutions' && layout === 'list' && (
               <ResolutionsView
                 resolutions={resolutions}
                 colorRules={colorRules}
@@ -158,6 +169,16 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
                 onSelect={select}
                 onUpdate={onUpdate}
                 onRequestAdvice={select}
+              />
+            )}
+            {view === 'resolutions' && layout === 'canvas' && (
+              <CanvasView
+                resolutions={resolutions}
+                colorRules={colorRules}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onOpen={open}
+                onUpdate={onUpdate}
               />
             )}
             {view === 'vision' && (

@@ -1,5 +1,6 @@
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
+import { guideModel } from '@/lib/ai'
 
 export const maxDuration = 30
 
@@ -10,16 +11,17 @@ const inputSchema = z.object({
   title: z.string().max(200),
   text: z.string().max(1000),
   level: z.string().max(80),
+  goals: z.string().max(1000).default(''),
 })
 
 export async function POST(req: Request) {
   const parsed = inputSchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return Response.json({ error: 'Invalid request' }, { status: 400 })
-  const { lang, title, text, level } = parsed.data
+  const { lang, title, text, level, goals } = parsed.data
   const language = LANGUAGE_NAMES[lang]
 
   const { output } = await generateText({
-    model: 'openai/gpt-5.4-mini',
+    model: guideModel,
     output: Output.object({
       schema: z.object({
         friction: z.string().describe(`One or two sentences in ${language} naming the most likely friction point for this specific goal`),
@@ -28,8 +30,9 @@ export async function POST(req: Request) {
         solution: z.string().describe(`One short sentence in ${language} with a practical solution to that obstacle`),
       }),
     }),
-    prompt: `You are Kotoshi, a warm and direct AI Guide for New Year's resolutions. Analyze this goal and write in ${language}, addressing the user formally.
+    prompt: `You are Vizion, a warm and direct AI Guide for New Year's resolutions. Analyze this goal and write in ${language}, addressing the user formally.
 Goal title: "${title}". Full wording: "${text}". Importance tier: ${level}.
+Concrete goals: ${goals || 'not specified yet'}.
 Be specific to this goal, never generic.`,
   })
 

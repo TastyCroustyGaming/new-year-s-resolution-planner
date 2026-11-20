@@ -6,16 +6,24 @@
 
 @theme {
   --color-canvas: #f9fafb;
-  --color-sage: #e3ece1;
-  --color-sage-ink: #3f5a3c;
-  --color-lavender: #e8e4f1;
-  --color-lavender-ink: #4f4570;
-  --color-blush: #f4e3df;
-  --color-blush-ink: #7a4a40;
-  --color-sky: #e0eaf3;
-  --color-sky-ink: #3a5570;
-  --color-amber: #f5ecd8;
-  --color-amber-ink: #6e5626;
+  --color-card-ink: #18181b;
+  --color-sage: #e3efe8;
+  --color-sage-ink: var(--color-card-ink);
+  --color-lavender: #eae6f5;
+  --color-lavender-ink: var(--color-card-ink);
+  --color-blush: #f9e4e4;
+  --color-blush-ink: var(--color-card-ink);
+  --color-sky: #e1eff7;
+  --color-sky-ink: var(--color-card-ink);
+  --color-amber: #faf0dc;
+  --color-amber-ink: var(--color-card-ink);
+  --color-peach: #fbe7dc;
+  --color-mint: #dff5f0;
+  --color-rose: #f4e1eb;
+  --color-periwinkle: #e3e8fa;
+  --color-sand: #f2ece4;
+  --color-pistachio: #ebf3dc;
+  --color-lilac: #f3e5f5;
 }
 
 @theme inline {
@@ -175,5 +183,29 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@utility scrollbar-subtle {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.2s;
+  &:hover,
+  &:focus-within {
+    scrollbar-color: rgb(0 0 0 / 0.15) transparent;
+  }
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+  }
+  &:hover::-webkit-scrollbar-thumb {
+    background: rgb(0 0 0 / 0.15);
   }
 }

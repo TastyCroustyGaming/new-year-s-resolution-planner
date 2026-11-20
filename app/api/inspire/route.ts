@@ -1,5 +1,6 @@
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
+import { guideModel } from '@/lib/ai'
 
 export const maxDuration = 30
 
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   const language = LANGUAGE_NAMES[parsed.data.lang]
 
   const { output } = await generateText({
-    model: 'openai/gpt-5.4-mini',
+    model: guideModel,
     output: Output.object({
       schema: z.object({
         ideas: z

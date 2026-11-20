@@ -67,6 +67,7 @@ export function ChatBox({
     level: levelDescription(t, resolution.level),
     progress: `${resolution.checkIns}${target ? ` / ${target}` : ''} check-ins${resolution.completed ? ', completed' : ''}`,
     notes: resolution.notes.slice(0, 2000),
+    goals: resolution.goals.slice(0, 1000),
     opening: openingText.slice(0, 2000),
   }
 
@@ -105,7 +106,7 @@ export function ChatBox({
 
   return (
     <div className={cn('flex flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-neutral-50/60', className)}>
-      <div ref={scrollRef} className="flex min-h-40 flex-1 flex-col gap-3 overflow-y-auto p-3" aria-live="polite">
+      <div ref={scrollRef} className="flex min-h-40 flex-1 flex-col gap-3 overflow-y-auto p-3 scrollbar-subtle" aria-live="polite">
         {opening}
         {messages.map((m) => {
           const text = messageText(m)
@@ -222,7 +223,7 @@ export function AssistantBubble({
       )}
       style={{ backgroundColor: pastel.bg, color: pastel.ink }}
     >
-      <span className="sr-only">Kotoshi : </span>
+      <span className="sr-only">Vizion : </span>
       {children}
     </motion.div>
   )
@@ -261,7 +262,7 @@ function PaywalledBubble({
       style={{ backgroundColor: pastel.bg, color: pastel.ink }}
     >
       <p className="whitespace-pre-wrap px-3.5 pt-2.5">
-        <span className="sr-only">Kotoshi : </span>
+        <span className="sr-only">Vizion : </span>
         {visible}
       </p>
       <div className={cn('relative px-3.5 pb-2.5', showActions ? 'min-h-40' : 'min-h-12')}>

@@ -46,7 +46,13 @@ const DICT = {
   'input.idea.2': ['Courir un 5km', 'Run a 5k', 'Einen 5-km-Lauf schaffen'],
   'input.idea.3': ['Méditer 5 min chaque matin', 'Meditate 5 min every morning', 'Jeden Morgen 5 Min. meditieren'],
   'input.example': ['Ex. {idea}…', 'e.g. {idea}…', 'z. B. {idea}…'],
-  'input.title': ['Écrivez vos résolutions', 'Write your resolutions', 'Schreiben Sie Ihre Vorsätze'],
+  'input.title': ['Choisissez vos résolutions', 'Choose your resolutions', 'Wählen Sie Ihre Vorsätze'],
+  'input.popular': ['Les plus populaires', 'Most popular', 'Am beliebtesten'],
+  'input.presetsAria': ['Idées de résolutions', 'Resolution ideas', 'Ideen für Vorsätze'],
+  'input.more': ['Afficher 30 autres idées', 'Show 30 more ideas', '30 weitere Ideen anzeigen'],
+  'input.less': ['Masquer les autres idées', 'Hide extra ideas', 'Weitere Ideen ausblenden'],
+  'input.custom': ['Vos résolutions personnelles', 'Your own resolutions', 'Ihre eigenen Vorsätze'],
+  'input.selected': ['{n} sélectionnée(s)', '{n} selected', '{n} ausgewählt'],
   'input.hint': [
     'Recommandé : 1-2 prioritaires, 2 importantes, 3 secondaires.',
     'Recommended: 1-2 top priorities, 2 important, 3 secondary.',
@@ -127,6 +133,40 @@ const DICT = {
   'rv.sortDesc': ['Importance : basse → haute', 'Importance: low → high', 'Wichtigkeit: niedrig → hoch'],
   'rv.empty': ['Aucune résolution à ce niveau.', 'No resolution at this level.', 'Kein Vorsatz auf dieser Stufe.'],
 
+  'layout.aria': ['Mode d’affichage', 'Display mode', 'Anzeigemodus'],
+  'layout.list': ['Vue Liste', 'List view', 'Listenansicht'],
+  'layout.canvas': ['Vue Canva', 'Canvas view', 'Canvas-Ansicht'],
+  'canvas.aria': ['Espace de travail libre', 'Free-form workspace', 'Freier Arbeitsbereich'],
+  'canvas.hint': [
+    '1 clic pour sélectionner et déplacer • Double-clic pour ouvrir les détails',
+    '1 click to select and move • Double-click to open details',
+    '1 Klick zum Auswählen und Verschieben • Doppelklick öffnet die Details',
+  ],
+  'canvas.arrange': ['Réorganiser automatiquement', 'Auto-arrange', 'Automatisch anordnen'],
+  'canvas.zoomIn': ['Zoomer', 'Zoom in', 'Vergrößern'],
+  'canvas.zoomOut': ['Dézoomer', 'Zoom out', 'Verkleinern'],
+  'canvas.reset': ['Revenir à 100 %', 'Reset to 100%', 'Auf 100 % zurücksetzen'],
+  'canvas.fit': ['Recentrer', 'Fit to screen', 'Zentrieren'],
+  'canvas.nodeAria': [
+    '{title}, glisser pour déplacer, Entrée pour ouvrir',
+    '{title}, drag to move, Enter to open',
+    '{title}, zum Verschieben ziehen, Eingabe zum Öffnen',
+  ],
+
+  'goals.title': ['Préciser mes objectifs concrets', 'Define my concrete goals', 'Meine konkreten Ziele festlegen'],
+  'goals.ph': [
+    'Ex. Cuisiner 4 fois par semaine, zéro sucre raffiné en semaine',
+    'e.g. Cook 4 times a week, no refined sugar on weekdays',
+    'z. B. 4-mal pro Woche kochen, unter der Woche kein Industriezucker',
+  ],
+  'goals.hint': [
+    'Le Guide IA adapte ses questions et micro-actions à ces objectifs.',
+    'The AI Guide tailors its questions and micro-actions to these goals.',
+    'Der KI-Guide passt Fragen und Mikro-Aktionen an diese Ziele an.',
+  ],
+  'goals.cta': ['Préciser mes objectifs', 'Define my goals', 'Ziele festlegen'],
+  'goals.label': ['Objectifs', 'Goals', 'Ziele'],
+
   'card.task': ['Tâche', 'Task', 'Aufgabe'],
   'card.until': ["Jusqu'au {date}", 'Until {date}', 'Bis {date}'],
   'card.noHorizon': ['Horizon à définir', 'Timeframe to set', 'Zeitraum festlegen'],
@@ -186,7 +226,7 @@ const DICT = {
   'cooldown.next': ['Prochain check-in disponible dans', 'Next check-in available in', 'Nächster Check-in verfügbar in'],
   'cooldown.dayUnit': ['j', 'd', 'T'],
 
-  'guide.name': ['Guide IA', 'AI Guide', 'KI-Begleiter'],
+  'guide.name': ['Vizion Guide', 'Vizion Guide', 'Vizion Guide'],
   'guide.q.1': [
     "Pourrais-tu m'expliquer plus précisément ton objectif « {title} » et ce que tu souhaites accomplir en premier ? C'est ton non-négociable de l'année, alors visons juste.",
     'Could you tell me more precisely about your goal "{title}" and what you want to achieve first? It\'s your non-negotiable this year, so let\'s aim true.',
@@ -211,7 +251,7 @@ const DICT = {
   'guide.micro': ['Micro-action recommandée', 'Recommended micro-action', 'Empfohlene Mikro-Aktion'],
   'guide.obstacle': ['Obstacle potentiel & solution', 'Potential obstacle & solution', 'Mögliches Hindernis & Lösung'],
   'guide.analyzing': ['Analyse de votre objectif…', 'Analyzing your goal…', 'Ihr Ziel wird analysiert…'],
-  'guide.typing': ['Kotoshi réfléchit…', 'Kotoshi is thinking…', 'Kotoshi denkt nach…'],
+  'guide.typing': ['Vizion Guide réfléchit…', 'Vizion Guide is thinking…', 'Vizion Guide denkt nach…'],
   'guide.error': [
     "Le guide n'a pas pu répondre. Réessayez dans un instant.",
     "The guide couldn't reply. Try again in a moment.",

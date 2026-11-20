@@ -31,6 +31,10 @@ export type Resolution = {
   completed: boolean
   debriefed: boolean
   notes: string
+  goals: string
+  presetId: string | null
+  canvasX: number | null
+  canvasY: number | null
   checkIns: number
   friction: Friction | null
 }
@@ -52,11 +56,18 @@ export type GuideIntro = {
 }
 
 export const PASTELS: Pastel[] = [
-  { name: 'Soft Sage', bg: 'var(--color-sage)', ink: 'var(--color-sage-ink)' },
-  { name: 'Muted Lavender', bg: 'var(--color-lavender)', ink: 'var(--color-lavender-ink)' },
-  { name: 'Warm Blush', bg: 'var(--color-blush)', ink: 'var(--color-blush-ink)' },
-  { name: 'Sky Mist', bg: 'var(--color-sky)', ink: 'var(--color-sky-ink)' },
-  { name: 'Pale Amber', bg: 'var(--color-amber)', ink: 'var(--color-amber-ink)' },
+  { name: 'Soft Sage', bg: 'var(--color-sage)', ink: 'var(--color-card-ink)' },
+  { name: 'Muted Lavender', bg: 'var(--color-lavender)', ink: 'var(--color-card-ink)' },
+  { name: 'Warm Blush', bg: 'var(--color-blush)', ink: 'var(--color-card-ink)' },
+  { name: 'Sky Mist', bg: 'var(--color-sky)', ink: 'var(--color-card-ink)' },
+  { name: 'Pale Amber', bg: 'var(--color-amber)', ink: 'var(--color-card-ink)' },
+  { name: 'Peach Sorbet', bg: 'var(--color-peach)', ink: 'var(--color-card-ink)' },
+  { name: 'Mint Frost', bg: 'var(--color-mint)', ink: 'var(--color-card-ink)' },
+  { name: 'Dusty Rose', bg: 'var(--color-rose)', ink: 'var(--color-card-ink)' },
+  { name: 'Periwinkle Blue', bg: 'var(--color-periwinkle)', ink: 'var(--color-card-ink)' },
+  { name: 'Warm Sand', bg: 'var(--color-sand)', ink: 'var(--color-card-ink)' },
+  { name: 'Pistachio Cream', bg: 'var(--color-pistachio)', ink: 'var(--color-card-ink)' },
+  { name: 'Lilac Haze', bg: 'var(--color-lilac)', ink: 'var(--color-card-ink)' },
 ]
 
 export const DEFAULT_COLOR_RULES: ColorRules = {
@@ -157,6 +168,10 @@ export function createResolution(text: string, lang: Lang, extra: Partial<Resolu
     completed: false,
     debriefed: false,
     notes: '',
+    goals: '',
+    presetId: null,
+    canvasX: null,
+    canvasY: null,
     checkIns: 0,
     friction: null,
     ...extra,

@@ -21,12 +21,12 @@ export function SubscriberBadge() {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-medium normal-case tracking-normal text-white">
       <Lock className="size-2.5" aria-hidden />
-      Kotoshi+
+      Vizion Guide
     </span>
   )
 }
 
-async function fetchIntro(payload: { lang: Lang; title: string; text: string; level: string }): Promise<GuideIntro> {
+async function fetchIntro(payload: { lang: Lang; title: string; text: string; level: string; goals: string }): Promise<GuideIntro> {
   const res = await fetch('/api/guide-intro', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -50,7 +50,14 @@ export function GuideChat({ resolution, pastel, plan, chatMessages, onChatChange
   const greeting = t(`guide.q.${resolution.level ?? 2}` as TKey, { title: resolution.title })
   const { data, error } = useSWR(
     ['guide-intro', resolution.id, lang],
-    () => fetchIntro({ lang, title: resolution.title, text: resolution.text, level: levelDescription(t, resolution.level) }),
+    () =>
+      fetchIntro({
+        lang,
+        title: resolution.title,
+        text: resolution.text,
+        level: levelDescription(t, resolution.level),
+        goals: resolution.goals.slice(0, 1000),
+      }),
     { revalidateOnFocus: false, revalidateIfStale: false, revalidateOnReconnect: false, shouldRetryOnError: false },
   )
   const intro = data ?? (error ? fallbackIntro(t) : null)
