@@ -13,7 +13,6 @@ import {
   type Plan,
   type Resolution,
 } from '@/lib/resolutions'
-import { LanguageSwitcher } from '../language-switcher'
 import { DashboardNav, type DashboardView } from './dashboard-nav'
 import { ResolutionsView } from './resolutions-view'
 import { CanvasView } from './canvas-view'
@@ -125,7 +124,6 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
             </button>
             <div className="flex flex-wrap items-center gap-2">
               {view === 'resolutions' && <LayoutSwitcher layout={layout} onChange={setLayout} />}
-              <LanguageSwitcher />
               <AccountButton
                 authenticated={authenticated}
                 premium={premium}
