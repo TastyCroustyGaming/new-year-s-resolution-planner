@@ -182,6 +182,13 @@ const DICT = {
   ],
 
   'detail.aria': ['Détails de la résolution', 'Resolution details', 'Details zum Vorsatz'],
+  'detail.fullscreen': ['Agrandir en plein écran', 'Expand to full screen', 'Im Vollbild öffnen'],
+  'detail.exitFullscreen': ['Quitter le plein écran', 'Exit full screen', 'Vollbild verlassen'],
+  'detail.fullscreenActive': [
+    'Détails ouverts en plein écran.',
+    'Details are open in full screen.',
+    'Details im Vollbild geöffnet.',
+  ],
   'detail.empty': [
     'Sélectionnez une résolution pour discuter avec votre Guide IA.',
     'Select a resolution to talk with your AI Guide.',
