@@ -115,6 +115,7 @@ const DICT = {
   'account.free': ['Connecté · Gratuit', 'Signed in · Free', 'Angemeldet · Gratis'],
   'account.premium': ['Premium', 'Premium', 'Premium'],
   'account.upgrade': ['Passer Premium', 'Go Premium', 'Premium holen'],
+  'account.signOut': ['Se déconnecter', 'Sign out', 'Abmelden'],
 
   'nav.resolutions': ['Résolutions', 'Resolutions', 'Vorsätze'],
   'nav.vision': ['Futur', 'Future', 'Zukunft'],
@@ -332,6 +333,22 @@ const DICT = {
     'Ein Klick genügt, um Ihre Ziele und Gespräche auf allen Geräten wiederzufinden.',
   ],
   'auth.google': ['Continuer avec Google', 'Continue with Google', 'Weiter mit Google'],
+  'auth.redirecting': ['Redirection vers Google…', 'Redirecting to Google…', 'Weiterleitung zu Google…'],
+  'auth.keepData': [
+    'Vos résolutions et notes en cours seront conservées.',
+    'Your current resolutions and notes will be kept.',
+    'Ihre aktuellen Vorsätze und Notizen bleiben erhalten.',
+  ],
+  'auth.error': [
+    'La connexion a échoué. Réessayez.',
+    'Sign-in failed. Please try again.',
+    'Anmeldung fehlgeschlagen. Bitte erneut versuchen.',
+  ],
+  'auth.premium.soon': [
+    'Le paiement Premium arrive bientôt. Votre compte est prêt : vous serez parmi les premiers prévenus.',
+    'Premium checkout is coming soon. Your account is ready and you will be among the first to know.',
+    'Premium-Zahlung folgt bald. Ihr Konto ist bereit, Sie werden als Erste informiert.',
+  ],
   'auth.or': ['ou', 'or', 'oder'],
   'auth.email': ['Adresse e-mail', 'Email address', 'E-Mail-Adresse'],
   'auth.emailPh': ['vous@exemple.fr', 'you@example.com', 'sie@beispiel.de'],
