@@ -2,17 +2,10 @@
 
 import { useCallback, useRef, useState } from 'react'
 import type { UIMessage } from 'ai'
-import { Crown, LogIn, UserRound } from 'lucide-react'
+import { Crown, LogIn, LogOut, UserRound } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
-import {
-  DEFAULT_COLOR_RULES,
-  effectivePastel,
-  endDate,
-  type Capsule,
-  type ColorRules,
-  type Plan,
-  type Resolution,
-} from '@/lib/resolutions'
+import { effectivePastel, endDate, type Capsule, type Plan, type Resolution } from '@/lib/resolutions'
+import type { Profile } from '@/lib/supabase/sync'
 import { DashboardNav, type DashboardView } from './dashboard-nav'
 import { ResolutionsView } from './resolutions-view'
 import { CanvasView } from './canvas-view'
@@ -20,7 +13,7 @@ import { LayoutSwitcher, type BoardLayout } from './layout-switcher'
 import { DetailPanel } from './detail-panel'
 import { AuthModal, type AuthMode } from './auth-modal'
 import { BilanView, SettingsView, type EmailSettings } from './secondary-views'
-import { CapsuleView, defaultUnlockDate } from './capsule-view'
+import { CapsuleView } from './capsule-view'
 import { AddMenu } from './add-menu'
 import { CompletionOverlay } from './completion-overlay'
 import { EditableText } from './editable-text'
@@ -28,31 +21,45 @@ import { backgroundStyle, type BackgroundChoice } from './backgrounds'
 
 type DashboardProps = {
   resolutions: Resolution[]
-  letter: string
+  capsules: Capsule[]
+  signedIn: boolean
+  profile: Profile
+  onProfileChange: (patch: Partial<Profile>) => void
+  onGoogleSignIn: () => Promise<boolean>
+  onSignOut: () => void
   onUpdate: (id: string, patch: Partial<Resolution>) => void
   onAdd: (resolution: Resolution) => void
+  onAddCapsule: (capsule: Capsule) => void
   onHome: () => void
   onRestart: () => void
 }
 
-export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRestart }: DashboardProps) {
+export function Dashboard({
+  resolutions,
+  capsules,
+  signedIn,
+  profile,
+  onProfileChange,
+  onGoogleSignIn,
+  onSignOut,
+  onUpdate,
+  onAdd,
+  onAddCapsule,
+  onHome,
+  onRestart,
+}: DashboardProps) {
   const { t } = useI18n()
   const [view, setView] = useState<DashboardView>('resolutions')
   const [layout, setLayout] = useState<BoardLayout>('list')
   const [selectedId, setSelectedId] = useState<string | null>(resolutions[0]?.id ?? null)
-  const [plan, setPlan] = useState<Plan>('free')
-  const [authenticated, setAuthenticated] = useState(false)
   const [authMode, setAuthMode] = useState<AuthMode | null>(null)
   const [background, setBackground] = useState<BackgroundChoice>({ kind: 'plain' })
-  const [banner, setBanner] = useState<string | null>(null)
-  const [colorRules, setColorRules] = useState<ColorRules>(DEFAULT_COLOR_RULES)
   const [emailSettings, setEmailSettings] = useState<EmailSettings>({ enabled: false, email: '', day: 6, time: '09:00' })
-  const [capsules, setCapsules] = useState<Capsule[]>(() =>
-    letter.trim() ? [{ id: 'onboarding-letter', text: letter.trim(), createdAt: Date.now(), unlockAt: defaultUnlockDate() }] : [],
-  )
   const [debriefId, setDebriefId] = useState<string | null>(null)
   const chats = useRef(new Map<string, UIMessage[]>())
-  const premium = plan === 'premium'
+  const premium = profile.isPremium
+  const plan: Plan = premium ? 'premium' : 'free'
+  const { banner, colorRules } = profile
 
   const [openId, setOpenId] = useState<string | null>(null)
   const panelId = layout === 'canvas' ? openId : selectedId
@@ -85,12 +92,6 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
   const closeAuth = useCallback(() => setAuthMode(null), [])
   const openUpgrade = useCallback(() => setAuthMode('premium'), [])
   const openSignIn = useCallback(() => setAuthMode('signin'), [])
-
-  function authenticate() {
-    setAuthenticated(true)
-    if (authMode === 'premium') setPlan('premium')
-    setAuthMode(null)
-  }
 
   function select(id: string) {
     setSelectedId(id)
@@ -125,10 +126,11 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
             <div className="flex flex-wrap items-center gap-2">
               {view === 'resolutions' && <LayoutSwitcher layout={layout} onChange={setLayout} />}
               <AccountButton
-                authenticated={authenticated}
+                authenticated={signedIn}
                 premium={premium}
                 onSignIn={openSignIn}
                 onUpgrade={openUpgrade}
+                onSignOut={onSignOut}
               />
             </div>
           </div>
@@ -136,7 +138,7 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
             <h1 className="min-w-0 flex-1">
               <EditableText
                 value={banner ?? t('dash.banner')}
-                onChange={setBanner}
+                onChange={(text) => onProfileChange({ banner: text })}
                 label={t('dash.bannerLabel')}
                 maxLength={60}
                 className="-ml-2 px-2 font-serif text-4xl leading-[1.1] tracking-tight text-neutral-950 sm:text-5xl lg:text-6xl"
@@ -183,7 +185,7 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
               <CapsuleView
                 capsules={capsules}
                 subscribed={premium}
-                onAdd={(c) => setCapsules((prev) => [...prev, c])}
+                onAdd={onAddCapsule}
                 onSubscribe={openUpgrade}
               />
             )}
@@ -193,7 +195,7 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
                 background={background}
                 onBackground={setBackground}
                 colorRules={colorRules}
-                onColorRule={(level, pastel) => setColorRules((prev) => ({ ...prev, [level]: pastel }))}
+                onColorRule={(level, pastel) => onProfileChange({ colorRules: { ...colorRules, [level]: pastel } })}
                 emailSettings={emailSettings}
                 onEmailSettings={setEmailSettings}
                 onRestart={onRestart}
@@ -234,7 +236,7 @@ export function Dashboard({ resolutions, letter, onUpdate, onAdd, onHome, onRest
         onSubscribe={openUpgrade}
       />
 
-      <AuthModal mode={authMode} onClose={closeAuth} onAuthenticated={authenticate} />
+      <AuthModal mode={authMode} signedIn={signedIn} onClose={closeAuth} onGoogle={onGoogleSignIn} />
     </div>
   )
 }
@@ -244,34 +246,46 @@ function AccountButton({
   premium,
   onSignIn,
   onUpgrade,
+  onSignOut,
 }: {
   authenticated: boolean
   premium: boolean
   onSignIn: () => void
   onUpgrade: () => void
+  onSignOut: () => void
 }) {
   const { t } = useI18n()
   const base =
     'flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all duration-300 ease-in-out'
 
-  if (premium) {
-    return (
-      <span className={`${base} bg-neutral-900 text-white`}>
-        <Crown className="size-3.5" aria-hidden />
-        {t('account.premium')}
-      </span>
-    )
-  }
   if (authenticated) {
     return (
       <span className="flex items-center gap-1">
-        <span className={`${base} border border-neutral-200/80 bg-white text-neutral-600`}>
-          <UserRound className="size-3.5" aria-hidden />
-          {t('account.free')}
-        </span>
-        <button type="button" onClick={onUpgrade} className={`${base} bg-neutral-900 text-white hover:bg-neutral-700`}>
-          <Crown className="size-3.5" aria-hidden />
-          {t('account.upgrade')}
+        {premium ? (
+          <span className={`${base} bg-neutral-900 text-white`}>
+            <Crown className="size-3.5" aria-hidden />
+            {t('account.premium')}
+          </span>
+        ) : (
+          <>
+            <span className={`${base} border border-neutral-200/80 bg-white text-neutral-600`}>
+              <UserRound className="size-3.5" aria-hidden />
+              {t('account.free')}
+            </span>
+            <button type="button" onClick={onUpgrade} className={`${base} bg-neutral-900 text-white hover:bg-neutral-700`}>
+              <Crown className="size-3.5" aria-hidden />
+              {t('account.upgrade')}
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={onSignOut}
+          aria-label={t('account.signOut')}
+          title={t('account.signOut')}
+          className={`${base} w-8 justify-center px-0 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900`}
+        >
+          <LogOut className="size-3.5" aria-hidden />
         </button>
       </span>
     )

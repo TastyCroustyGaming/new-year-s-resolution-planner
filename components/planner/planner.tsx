@@ -1,9 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useI18n } from '@/lib/i18n'
-import { createResolution, PASTELS, type OnboardingLevel, type Resolution } from '@/lib/resolutions'
+import { createResolution, PASTELS, type Capsule, type OnboardingLevel, type Resolution } from '@/lib/resolutions'
+import { useAccount } from '@/lib/supabase/use-account'
+import type { AccountData } from '@/lib/supabase/sync'
 import { Progress } from './progress'
 import { StepLanding } from './step-landing'
 import { StepInput } from './step-input'
@@ -11,6 +13,7 @@ import { StepRate } from './step-rate'
 import { StepLetter } from './step-letter'
 import { LanguageSwitcher } from './language-switcher'
 import { Dashboard } from './dashboard/dashboard'
+import { defaultUnlockDate } from './dashboard/capsule-view'
 
 const DASHBOARD_STEP = 4
 
@@ -18,30 +21,81 @@ export function Planner() {
   const { lang } = useI18n()
   const [step, setStep] = useState(0)
   const [resolutions, setResolutions] = useState<Resolution[]>([])
+  const [capsules, setCapsules] = useState<Capsule[]>([])
   const [letter, setLetter] = useState('')
+  const letterCapsuleId = useRef<string | null>(null)
+  const resolutionsRef = useRef(resolutions)
+
+  useEffect(() => {
+    resolutionsRef.current = resolutions
+  }, [resolutions])
+
+  const go = useCallback((next: number) => {
+    setStep(next)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
+  const onSynced = useCallback(
+    (data: AccountData) => {
+      setResolutions(data.resolutions)
+      setCapsules(data.capsules)
+      if (data.resolutions.length > 0) go(DASHBOARD_STEP)
+    },
+    [go],
+  )
+
+  const { user, profile, signInWithGoogle, signOut, updateProfile, remote } = useAccount(onSynced)
 
   function addResolution(text: string, presetId: string | null) {
-    setResolutions((prev) => {
-      const lastPastel = prev.at(-1)?.pastel
-      const choices = PASTELS.filter((p) => p !== lastPastel)
-      const pastel = choices[Math.floor(Math.random() * choices.length)]
-      return [...prev, createResolution(text, lang, { pastel, presetId, ...(presetId && { title: text }) })]
-    })
+    const lastPastel = resolutions.at(-1)?.pastel
+    const choices = PASTELS.filter((p) => p !== lastPastel)
+    const pastel = choices[Math.floor(Math.random() * choices.length)]
+    const r = createResolution(text, lang, { pastel, presetId, ...(presetId && { title: text }) })
+    setResolutions((prev) => [...prev, r])
+    remote.addResolution(r)
+  }
+
+  function add(r: Resolution) {
+    setResolutions((prev) => [...prev, r])
+    remote.addResolution(r)
   }
 
   function update(id: string, patch: Partial<Resolution>) {
     setResolutions((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)))
+    remote.saveResolution(id, () => resolutionsRef.current.find((r) => r.id === id))
   }
 
-  function go(next: number) {
-    setStep(next)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  function remove(id: string) {
+    setResolutions((prev) => prev.filter((r) => r.id !== id))
+    remote.removeResolution(id)
+  }
+
+  function addCapsule(c: Capsule) {
+    setCapsules((prev) => [...prev, c])
+    remote.addCapsule(c)
+  }
+
+  function enterDashboard() {
+    const text = letter.trim()
+    if (text && !letterCapsuleId.current) {
+      const capsule: Capsule = { id: crypto.randomUUID(), text, createdAt: Date.now(), unlockAt: defaultUnlockDate() }
+      letterCapsuleId.current = capsule.id
+      addCapsule(capsule)
+    }
+    go(DASHBOARD_STEP)
   }
 
   function restart() {
     setResolutions([])
+    setCapsules([])
     setLetter('')
+    letterCapsuleId.current = null
     go(0)
+  }
+
+  async function handleSignOut() {
+    await signOut()
+    restart()
   }
 
   const transition = {
@@ -57,9 +111,15 @@ export function Planner() {
         <motion.div key="dashboard" {...transition}>
           <Dashboard
             resolutions={resolutions}
-            letter={letter}
+            capsules={capsules}
+            signedIn={user !== null}
+            profile={profile}
+            onProfileChange={updateProfile}
+            onGoogleSignIn={() => signInWithGoogle({ resolutions, capsules })}
+            onSignOut={handleSignOut}
             onUpdate={update}
-            onAdd={(r) => setResolutions((prev) => [...prev, r])}
+            onAdd={add}
+            onAddCapsule={addCapsule}
             onHome={() => go(0)}
             onRestart={restart}
           />
@@ -81,12 +141,7 @@ export function Planner() {
               <motion.div key={step} {...transition}>
                 {step === 0 && <StepLanding onStart={() => go(1)} />}
                 {step === 1 && (
-                  <StepInput
-                    resolutions={resolutions}
-                    onAdd={addResolution}
-                    onRemove={(id) => setResolutions((prev) => prev.filter((r) => r.id !== id))}
-                    onContinue={() => go(2)}
-                  />
+                  <StepInput resolutions={resolutions} onAdd={addResolution} onRemove={remove} onContinue={() => go(2)} />
                 )}
                 {step === 2 && (
                   <StepRate
@@ -95,7 +150,7 @@ export function Planner() {
                     onContinue={() => go(3)}
                   />
                 )}
-                {step === 3 && <StepLetter letter={letter} onChange={setLetter} onContinue={() => go(DASHBOARD_STEP)} />}
+                {step === 3 && <StepLetter letter={letter} onChange={setLetter} onContinue={enterDashboard} />}
               </motion.div>
             </AnimatePresence>
           </main>

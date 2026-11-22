@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Check, X } from 'lucide-react'
+import { Check, Loader2, X } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { GhostButton } from '../ghost-button'
 
@@ -10,8 +10,9 @@ export type AuthMode = 'premium' | 'signin'
 
 type AuthModalProps = {
   mode: AuthMode | null
+  signedIn: boolean
   onClose: () => void
-  onAuthenticated: () => void
+  onGoogle: () => Promise<boolean>
 }
 
 function GoogleMark() {
@@ -25,10 +26,11 @@ function GoogleMark() {
   )
 }
 
-export function AuthModal({ mode, onClose, onAuthenticated }: AuthModalProps) {
+export function AuthModal({ mode, signedIn, onClose, onGoogle }: AuthModalProps) {
   const { t } = useI18n()
-  const [email, setEmail] = useState('')
-  const googleRef = useRef<HTMLButtonElement>(null)
+  const [pending, setPending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const actionRef = useRef<HTMLButtonElement>(null)
   const open = mode !== null
 
   useEffect(() => {
@@ -37,13 +39,25 @@ export function AuthModal({ mode, onClose, onAuthenticated }: AuthModalProps) {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
-    requestAnimationFrame(() => googleRef.current?.focus())
+    requestAnimationFrame(() => actionRef.current?.focus())
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
       previous?.focus()
+      setPending(false)
+      setFailed(false)
     }
   }, [open, onClose])
+
+  async function continueWithGoogle() {
+    setPending(true)
+    setFailed(false)
+    const ok = await onGoogle()
+    if (!ok) {
+      setPending(false)
+      setFailed(true)
+    }
+  }
 
   return (
     <AnimatePresence>
@@ -101,50 +115,34 @@ export function AuthModal({ mode, onClose, onAuthenticated }: AuthModalProps) {
               </>
             )}
 
-            <GhostButton
-              ref={googleRef}
-              variant="outline"
-              size="md"
-              onClick={onAuthenticated}
-              className="mt-8 w-full border-neutral-200 hover:border-neutral-400"
-            >
-              <GoogleMark />
-              {t('auth.google')}
-            </GhostButton>
-
-            <div className="my-6 flex items-center gap-3 text-xs text-neutral-300" aria-hidden>
-              <span className="h-px flex-1 bg-neutral-200" />
-              {t('auth.or')}
-              <span className="h-px flex-1 bg-neutral-200" />
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (email.trim()) onAuthenticated()
-              }}
-              className="flex flex-col gap-3"
-            >
-              <label htmlFor="auth-email" className="text-sm text-neutral-600">
-                {t('auth.email')}
-              </label>
-              <div className="flex items-center gap-2 rounded-full bg-neutral-50 p-1.5 pl-5 ring-1 ring-neutral-200/70 transition-all duration-300 ease-in-out focus-within:ring-neutral-900/30">
-                <input
-                  id="auth-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t('auth.emailPh')}
-                  autoComplete="email"
-                  className="min-w-0 flex-1 bg-transparent py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
-                />
-                <GhostButton type="submit" variant="fill" size="sm" aria-label={t('auth.emailSubmit')} className="size-9 p-0">
-                  <ArrowRight className="size-4" aria-hidden />
+            {signedIn ? (
+              <>
+                <p className="mt-8 rounded-2xl bg-neutral-50 p-4 text-sm leading-relaxed text-neutral-600">
+                  {t('auth.premium.soon')}
+                </p>
+                <GhostButton ref={actionRef} variant="fill" size="md" onClick={onClose} className="mt-4 w-full">
+                  {t('common.close')}
                 </GhostButton>
-              </div>
-              <p className="text-xs text-neutral-400">{t(mode === 'premium' ? 'auth.demo.premium' : 'auth.demo.signin')}</p>
-            </form>
+              </>
+            ) : (
+              <>
+                <GhostButton
+                  ref={actionRef}
+                  variant="outline"
+                  size="md"
+                  onClick={continueWithGoogle}
+                  disabled={pending}
+                  aria-busy={pending}
+                  className="mt-8 w-full border-neutral-200 hover:border-neutral-400"
+                >
+                  {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <GoogleMark />}
+                  {t(pending ? 'auth.redirecting' : 'auth.google')}
+                </GhostButton>
+                <p role="status" className="mt-3 min-h-4 text-center text-xs text-neutral-400">
+                  {failed ? <span className="text-red-600">{t('auth.error')}</span> : t('auth.keepData')}
+                </p>
+              </>
+            )}
           </motion.div>
         </motion.div>
       )}

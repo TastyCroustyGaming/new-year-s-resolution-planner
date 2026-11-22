@@ -1,0 +1,253 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  DEFAULT_COLOR_RULES,
+  PASTELS,
+  endDate,
+  type Capsule,
+  type ColorRules,
+  type Frequency,
+  type Level,
+  type Pastel,
+  type Resolution,
+  type Timeframe,
+} from '@/lib/resolutions'
+
+export type Profile = {
+  email: string | null
+  fullName: string | null
+  avatarUrl: string | null
+  isPremium: boolean
+  colorRules: ColorRules
+  banner: string | null
+}
+
+export const GUEST_PROFILE: Profile = {
+  email: null,
+  fullName: null,
+  avatarUrl: null,
+  isPremium: false,
+  colorRules: DEFAULT_COLOR_RULES,
+  banner: null,
+}
+
+const PENDING_KEY = 'vizion:pending-sync'
+const DB_DEFAULT_BANNER = 'Ne perdez pas de vue vos rêves'
+const CANVAS_UNSET = 100
+
+const PASTEL_HEX: Record<string, string> = {
+  'Soft Sage': '#E3EFE8',
+  'Muted Lavender': '#EAE6F5',
+  'Warm Blush': '#F9E4E4',
+  'Sky Mist': '#E1EFF7',
+  'Pale Amber': '#FAF0DC',
+  'Peach Sorbet': '#FBE7DC',
+  'Mint Frost': '#DFF5F0',
+  'Dusty Rose': '#F4E1EB',
+  'Periwinkle Blue': '#E3E8FA',
+  'Warm Sand': '#F2ECE4',
+  'Pistachio Cream': '#EBF3DC',
+  'Lilac Haze': '#F3E5F5',
+}
+
+const TIMEFRAME_TO_DB: Record<Timeframe, string> = { '1m': '1_month', '3m': '3_months', '6m': '6_months', '12m': '1_year' }
+const TIMEFRAME_FROM_DB = Object.fromEntries(Object.entries(TIMEFRAME_TO_DB).map(([k, v]) => [v, k])) as Record<
+  string,
+  Timeframe
+>
+
+type ResolutionRow = {
+  id: string
+  title: string
+  initial_prompt: string | null
+  specific_goals: string | null
+  importance: number
+  color: string
+  has_custom_color: boolean
+  timeframe: string | null
+  tracking_frequency: Frequency
+  last_checkin_at: string | null
+  canvas_x: number
+  canvas_y: number
+  is_completed: boolean
+  is_debriefed: boolean
+  created_at: string
+}
+
+type FutureNoteRow = { id: string; content: string; unlock_date: string; created_at: string }
+
+type ProfileRow = {
+  email: string | null
+  full_name: string | null
+  avatar_url: string | null
+  is_premium: boolean
+  custom_banner_text: string | null
+  color_rules: Record<string, string> | null
+}
+
+function pastelToHex(p: Pastel) {
+  return PASTEL_HEX[p.name] ?? (/^#[0-9a-f]{6}$/i.test(p.bg) ? p.bg : PASTEL_HEX['Soft Sage'])
+}
+
+function hexToPastel(hex: string): Pastel {
+  const match = PASTELS.find((p) => PASTEL_HEX[p.name]?.toLowerCase() === hex.toLowerCase())
+  return match ?? { name: 'Custom', bg: hex, ink: 'var(--color-card-ink)' }
+}
+
+function toDateString(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function fromDateString(s: string) {
+  const [y, m, d] = s.split('-').map(Number)
+  return new Date(y, m - 1, d).getTime()
+}
+
+export function resolutionFields(r: Resolution) {
+  const end = endDate(r)
+  return {
+    title: (r.title.trim() || r.text.trim() || 'Résolution').slice(0, 200),
+    initial_prompt: r.text.slice(0, 2000) || null,
+    specific_goals: r.goals.slice(0, 5000) || null,
+    importance: r.level ?? 3,
+    color: pastelToHex(r.customPastel ?? r.pastel),
+    has_custom_color: r.customPastel !== null,
+    timeframe: r.timeframe ? TIMEFRAME_TO_DB[r.timeframe] : null,
+    end_date: end ? toDateString(end) : null,
+    tracking_frequency: r.frequency,
+    canvas_x: r.canvasX ?? CANVAS_UNSET,
+    canvas_y: r.canvasY ?? CANVAS_UNSET,
+    is_completed: r.completed,
+    is_debriefed: r.debriefed,
+  }
+}
+
+function rowToResolution(row: ResolutionRow): Resolution {
+  const pastel = hexToPastel(row.color)
+  const canvasUnset = row.canvas_x === CANVAS_UNSET && row.canvas_y === CANVAS_UNSET
+  return {
+    id: row.id,
+    text: row.initial_prompt ?? row.title,
+    title: row.title,
+    pastel,
+    customPastel: row.has_custom_color ? pastel : null,
+    x: 0,
+    y: 0,
+    level: row.importance as Level,
+    timeframe: row.timeframe ? (TIMEFRAME_FROM_DB[row.timeframe] ?? null) : null,
+    startedAt: Date.parse(row.created_at),
+    frequency: row.tracking_frequency,
+    lastCheckInAt: row.last_checkin_at ? Date.parse(row.last_checkin_at) : null,
+    emailReminders: false,
+    completed: row.is_completed,
+    debriefed: row.is_debriefed,
+    notes: '',
+    goals: row.specific_goals ?? '',
+    presetId: null,
+    canvasX: canvasUnset ? null : row.canvas_x,
+    canvasY: canvasUnset ? null : row.canvas_y,
+    checkIns: 0,
+    friction: null,
+  }
+}
+
+export function capsuleFields(c: Capsule) {
+  return { content: c.text.slice(0, 10000), unlock_date: toDateString(new Date(c.unlockAt)) }
+}
+
+function rowToCapsule(row: FutureNoteRow): Capsule {
+  return { id: row.id, text: row.content, createdAt: Date.parse(row.created_at), unlockAt: fromDateString(row.unlock_date) }
+}
+
+function rowToProfile(row: ProfileRow | null): Profile {
+  if (!row) return GUEST_PROFILE
+  const rules = { ...DEFAULT_COLOR_RULES }
+  for (const level of [1, 2, 3, 4] as Level[]) {
+    const hex = row.color_rules?.[String(level)]
+    if (hex) rules[level] = hexToPastel(hex)
+  }
+  return {
+    email: row.email,
+    fullName: row.full_name,
+    avatarUrl: row.avatar_url,
+    isPremium: row.is_premium,
+    colorRules: rules,
+    banner: row.custom_banner_text && row.custom_banner_text !== DB_DEFAULT_BANNER ? row.custom_banner_text : null,
+  }
+}
+
+export function profileFields(patch: Partial<Profile>) {
+  return {
+    ...(patch.colorRules && {
+      color_rules: Object.fromEntries(Object.entries(patch.colorRules).map(([k, p]) => [k, pastelToHex(p)])),
+    }),
+    ...('banner' in patch && { custom_banner_text: patch.banner?.slice(0, 200) || null }),
+  }
+}
+
+type Pending = { resolutions: Resolution[]; capsules: Capsule[] }
+
+export function stashPending(pending: Pending) {
+  if (pending.resolutions.length === 0 && pending.capsules.length === 0) return
+  localStorage.setItem(PENDING_KEY, JSON.stringify(pending))
+}
+
+function readPending(): Pending | null {
+  try {
+    const raw = localStorage.getItem(PENDING_KEY)
+    return raw ? (JSON.parse(raw) as Pending) : null
+  } catch {
+    return null
+  }
+}
+
+async function migratePending(supabase: SupabaseClient, userId: string) {
+  const pending = readPending()
+  if (!pending) return
+
+  if (pending.resolutions.length) {
+    const { error } = await supabase
+      .from('resolutions')
+      .upsert(
+        pending.resolutions.map((r) => ({ id: r.id, user_id: userId, ...resolutionFields(r) })),
+        { onConflict: 'id', ignoreDuplicates: true },
+      )
+    if (error) throw error
+  }
+
+  const tomorrow = new Date()
+  tomorrow.setHours(0, 0, 0, 0)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  const notes = pending.capsules.filter((c) => c.unlockAt >= tomorrow.getTime())
+  if (notes.length) {
+    const { error } = await supabase
+      .from('future_notes')
+      .upsert(
+        notes.map((c) => ({ id: c.id, user_id: userId, ...capsuleFields(c) })),
+        { onConflict: 'id', ignoreDuplicates: true },
+      )
+    if (error) throw error
+  }
+
+  localStorage.removeItem(PENDING_KEY)
+}
+
+export type AccountData = { profile: Profile; resolutions: Resolution[]; capsules: Capsule[] }
+
+export async function syncAccount(supabase: SupabaseClient, userId: string): Promise<AccountData> {
+  await migratePending(supabase, userId)
+
+  const [profile, resolutions, notes] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', userId).maybeSingle<ProfileRow>(),
+    supabase.from('resolutions').select('*').eq('user_id', userId).order('created_at').returns<ResolutionRow[]>(),
+    supabase.from('future_notes').select('*').eq('user_id', userId).order('unlock_date').returns<FutureNoteRow[]>(),
+  ])
+  if (profile.error) throw profile.error
+  if (resolutions.error) throw resolutions.error
+  if (notes.error) throw notes.error
+
+  return {
+    profile: rowToProfile(profile.data),
+    resolutions: (resolutions.data ?? []).map(rowToResolution),
+    capsules: (notes.data ?? []).map(rowToCapsule),
+  }
+}
