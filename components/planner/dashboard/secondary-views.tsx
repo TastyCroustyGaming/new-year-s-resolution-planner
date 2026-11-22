@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
 import { ALL_LEVELS, LEVELS, type ColorRules, type Level, type Pastel, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
+import { LanguageSwitcher } from '../language-switcher'
 import { BACKGROUND_PRESETS, type BackgroundChoice } from './backgrounds'
 import { ColorSwatches } from './color-swatches'
 import { Switch } from './detail-panel'
@@ -99,7 +100,12 @@ export function SettingsView({
         {t('settings.title')}
       </h2>
 
-      <fieldset className="mt-8">
+      <div className="mt-8 flex flex-col gap-4">
+        <span className="text-xs uppercase tracking-[0.2em] text-neutral-400">{t('lang.label')}</span>
+        <LanguageSwitcher className="self-start" />
+      </div>
+
+      <fieldset className="mt-10">
         <legend className="text-xs uppercase tracking-[0.2em] text-neutral-400">{t('settings.bg')}</legend>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {BACKGROUND_PRESETS.map((p) => {

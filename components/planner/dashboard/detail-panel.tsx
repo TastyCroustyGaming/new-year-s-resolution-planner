@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { UIMessage } from 'ai'
 import { AnimatePresence, motion } from 'motion/react'
-import { BellRing, ChevronDown, Flag, Minus, Plus, Sparkles, Target } from 'lucide-react'
+import { BellRing, ChevronDown, Flag, Maximize2, Minimize2, Minus, Plus, Sparkles, Target } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
 import {
@@ -38,14 +38,75 @@ type DetailPanelProps = {
 export function DetailPanel(props: DetailPanelProps) {
   const { t } = useI18n()
   const { resolution, pastel } = props
+  const [expandedState, setExpanded] = useState(false)
+  const expanded = expandedState && !!resolution && !!pastel
+
+  useEffect(() => {
+    if (!expanded) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExpanded(false)
+    }
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [expanded])
+
+  const toggleExpanded = () => setExpanded((v) => !v)
+
   return (
     <aside
       id="detail-panel"
       aria-label={t('detail.aria')}
       className="w-full shrink-0 scroll-mt-6 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:w-[24rem] lg:overflow-y-auto lg:rounded-3xl scrollbar-subtle xl:w-[28rem]"
     >
+      <AnimatePresence>
+        {expanded && resolution && pastel && (
+          <motion.div
+            key="detail-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/20 p-4 backdrop-blur-md sm:p-8"
+            onClick={() => setExpanded(false)}
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('detail.aria')}
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="scrollbar-subtle flex max-h-full w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-2xl sm:p-8"
+            >
+              <PanelContent
+                {...props}
+                resolution={resolution}
+                pastel={pastel}
+                expanded
+                onToggleExpanded={toggleExpanded}
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence mode="wait">
-        {resolution && pastel ? (
+        {expanded ? (
+          <motion.p
+            key="expanded-placeholder"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="rounded-3xl border border-dashed border-neutral-200 bg-white/60 p-8 text-center text-sm text-neutral-400"
+          >
+            {t('detail.fullscreenActive')}
+          </motion.p>
+        ) : resolution && pastel ? (
           <motion.div
             key={resolution.id}
             initial={{ opacity: 0, x: 12 }}
@@ -54,7 +115,13 @@ export function DetailPanel(props: DetailPanelProps) {
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="flex flex-col gap-4 rounded-3xl border border-neutral-200/80 bg-white p-5 shadow-sm"
           >
-            <PanelContent {...props} resolution={resolution} pastel={pastel} />
+            <PanelContent
+              {...props}
+              resolution={resolution}
+              pastel={pastel}
+              expanded={false}
+              onToggleExpanded={toggleExpanded}
+            />
           </motion.div>
         ) : (
           <motion.p
@@ -90,7 +157,14 @@ function PanelContent({
   onUpgrade,
   onSignIn,
   onDebrief,
-}: DetailPanelProps & { resolution: Resolution; pastel: Pastel }) {
+  expanded,
+  onToggleExpanded,
+}: DetailPanelProps & {
+  resolution: Resolution
+  pastel: Pastel
+  expanded: boolean
+  onToggleExpanded: () => void
+}) {
   const { t } = useI18n()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const { id, completed } = resolution
@@ -114,7 +188,18 @@ function PanelContent({
           />
           <p className="mt-1 line-clamp-2 text-sm text-neutral-500">{resolution.text}</p>
         </div>
-        <CompleteToggle completed={completed} label={resolution.title} onToggle={() => patch({ completed: !completed })} />
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleExpanded}
+            aria-label={expanded ? t('detail.exitFullscreen') : t('detail.fullscreen')}
+            title={expanded ? t('detail.exitFullscreen') : t('detail.fullscreen')}
+            className="flex size-8 items-center justify-center rounded-full text-neutral-400 transition-colors duration-300 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20"
+          >
+            {expanded ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
+          </button>
+          <CompleteToggle completed={completed} label={resolution.title} onToggle={() => patch({ completed: !completed })} />
+        </div>
       </div>
 
       {resolution.level !== 4 && (
