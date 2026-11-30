@@ -22,11 +22,13 @@ import { EditableText } from './editable-text'
 import { ColorSwatches } from './color-swatches'
 import { CooldownTimer, useNow } from './cooldown'
 import { GuideChat } from './guide-chat'
+import { appendStep } from '@/lib/coach-steps'
 
 type DetailPanelProps = {
   resolution: Resolution | null
   pastel: Pastel | null
   plan: Plan
+  signedIn: boolean
   chatMessages: UIMessage[]
   onChatChange: (messages: UIMessage[]) => void
   onUpdate: (id: string, patch: Partial<Resolution>) => void
@@ -150,7 +152,7 @@ const chip = (active: boolean) =>
 function PanelContent({
   resolution,
   pastel,
-  plan,
+  signedIn,
   chatMessages,
   onChatChange,
   onUpdate,
@@ -235,10 +237,15 @@ function PanelContent({
         <GuideChat
           resolution={resolution}
           pastel={pastel}
-          plan={plan}
+          isAuthenticated={signedIn}
           chatMessages={chatMessages}
           onChatChange={onChatChange}
-          onUpgrade={onUpgrade}
+          onAddStep={(step) => {
+            const goals = appendStep(resolution.goals, step)
+            if (goals === null) return false
+            patch({ goals })
+            return true
+          }}
           onSignIn={onSignIn}
         />
       </section>

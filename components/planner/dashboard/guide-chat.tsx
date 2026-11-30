@@ -4,16 +4,18 @@ import useSWR from 'swr'
 import type { UIMessage } from 'ai'
 import { Lock, ShieldAlert, Sparkles, Zap } from 'lucide-react'
 import { useI18n, type Lang, type T, type TKey } from '@/lib/i18n'
-import type { GuideIntro, Pastel, Plan, Resolution } from '@/lib/resolutions'
-import { AssistantBubble, ChatBox, levelDescription, TypingIndicator } from './chat-box'
+import type { GuideIntro, Pastel, Resolution } from '@/lib/resolutions'
+import type { CoachStep } from '@/lib/coach-steps'
+import { AssistantBubble, levelDescription, TypingIndicator } from './chat-box'
+import { CoachChat } from './coach-chat'
 
 type GuideChatProps = {
   resolution: Resolution
   pastel: Pastel
-  plan: Plan
+  isAuthenticated: boolean
   chatMessages: UIMessage[]
   onChatChange: (messages: UIMessage[]) => void
-  onUpgrade: () => void
+  onAddStep: (step: CoachStep) => boolean
   onSignIn: () => void
 }
 
@@ -45,7 +47,7 @@ function fallbackIntro(t: T): GuideIntro {
   }
 }
 
-export function GuideChat({ resolution, pastel, plan, chatMessages, onChatChange, onUpgrade, onSignIn }: GuideChatProps) {
+export function GuideChat({ resolution, pastel, isAuthenticated, chatMessages, onChatChange, onAddStep, onSignIn }: GuideChatProps) {
   const { t, lang } = useI18n()
   const greeting = t(`guide.q.${resolution.level ?? 2}` as TKey, { title: resolution.title })
   const { data, error } = useSWR(
@@ -108,20 +110,17 @@ export function GuideChat({ resolution, pastel, plan, chatMessages, onChatChange
   )
 
   return (
-    <ChatBox
+    <CoachChat
       key={resolution.id}
       resolution={resolution}
       pastel={pastel}
-      mode="guide"
+      isAuthenticated={isAuthenticated}
       initialMessages={chatMessages}
       onMessagesChange={onChatChange}
       opening={opening}
       openingText={openingText}
-      quickPrompts={[t('guide.chip.1'), t('guide.chip.2'), t('guide.chip.3')]}
-      paywalled={plan === 'free'}
-      onUpgrade={onUpgrade}
+      onAddStep={onAddStep}
       onSignIn={onSignIn}
-      className="min-h-[26rem] lg:max-h-[min(36rem,calc(100dvh-16rem))]"
     />
   )
 }

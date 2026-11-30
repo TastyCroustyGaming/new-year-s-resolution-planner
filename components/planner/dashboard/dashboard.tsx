@@ -208,6 +208,7 @@ export function Dashboard({
               resolution={selected}
               pastel={selected ? effectivePastel(selected, colorRules) : null}
               plan={plan}
+              signedIn={signedIn}
               chatMessages={selected ? (chats.current.get(`${selected.id}-guide`) ?? []) : []}
               onChatChange={onGuideChange}
               onUpdate={onUpdate}
