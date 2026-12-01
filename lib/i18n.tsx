@@ -499,6 +499,74 @@ const DICT = {
   'title.mind': ['Pleine conscience', 'Mindfulness', 'Achtsamkeit'],
   'title.food': ['Alimentation saine', 'Healthy eating', 'Gesunde Ernährung'],
   'title.learning': ['Apprentissage continu', 'Continuous learning', 'Lebenslanges Lernen'],
+
+  'tour.aria': ['Guide de découverte du dashboard', 'Dashboard discovery guide', 'Dashboard-Entdeckungstour'],
+  'tour.replay': ['Revoir le guide', 'Replay the guide', 'Guide erneut ansehen'],
+  'tour.replayDesc': [
+    'Relancez la visite guidée du dashboard à tout moment.',
+    'Restart the guided dashboard tour at any time.',
+    'Starten Sie die Dashboard-Tour jederzeit neu.',
+  ],
+  'tour.settingsTitle': ['Guide de démarrage', 'Getting started guide', 'Einstiegsguide'],
+  'tour.progress': ['Étape {n} sur {total}', 'Step {n} of {total}', 'Schritt {n} von {total}'],
+  'tour.prev': ['Précédent', 'Previous', 'Zurück'],
+  'tour.next': ['Suivant', 'Next', 'Weiter'],
+  'tour.skip': ['Passer le guide', 'Skip the guide', 'Guide überspringen'],
+  'tour.finish': ['Terminer', 'Finish', 'Fertig'],
+
+  'tour.views.title': ['Deux façons de voir vos résolutions', 'Two ways to see your resolutions', 'Zwei Sichtweisen auf Ihre Vorsätze'],
+  'tour.views.body': [
+    'Passez à tout moment de la Vue Liste, un aperçu structuré, à la Vue Canva, un espace spatial façon Figma : zoomez, déplacez une carte d’un simple clic-glissé, et double-cliquez pour ouvrir son détail.',
+    'Switch at any time between List view, a structured overview, and Canvas view, a Figma-style spatial board: zoom, drag a card with a single click, and double-click to open its details.',
+    'Wechseln Sie jederzeit zwischen der Listenansicht, einer strukturierten Übersicht, und der Canvas-Ansicht, einem räumlichen Board wie in Figma: zoomen, Karten per Klick verschieben und per Doppelklick die Details öffnen.',
+  ],
+  'tour.views.tip': [
+    'Liste pour l’ordre, Canva pour l’inspiration : les deux affichent les mêmes résolutions.',
+    'List for order, Canvas for inspiration: both show the same resolutions.',
+    'Liste für Ordnung, Canvas für Inspiration: beide zeigen dieselben Vorsätze.',
+  ],
+
+  'tour.goals.title': ['Précisez vos objectifs', 'Make your goals specific', 'Konkretisieren Sie Ihre Ziele'],
+  'tour.goals.body': [
+    'Un thème large reste vague. Dans la zone Objectifs de chaque résolution, décomposez-le en cibles concrètes et mesurables.',
+    'A broad theme stays vague. In the Goals area of each resolution, break it down into concrete, measurable targets.',
+    'Ein breites Thema bleibt vage. Zerlegen Sie es im Bereich Ziele jeder Resolution in konkrete, messbare Ziele.',
+  ],
+  'tour.demo.broad': ['Thème large', 'Broad theme', 'Breites Thema'],
+  'tour.demo.theme': ['Améliorer mon alimentation', 'Improve my eating habits', 'Meine Ernährung verbessern'],
+  'tour.demo.hint': [
+    'Touchez une idée pour la transformer en objectif :',
+    'Tap an idea to turn it into a goal:',
+    'Tippen Sie auf eine Idee, um sie in ein Ziel zu verwandeln:',
+  ],
+  'tour.demo.g1': ['Objectif calorifique : 1 800 kcal par jour', 'Calorie target: 1,800 kcal a day', 'Kalorienziel: 1.800 kcal pro Tag'],
+  'tour.demo.g2': ['Cuisiner maison 4 fois par semaine', 'Cook at home 4 times a week', '4-mal pro Woche selbst kochen'],
+  'tour.demo.g3': ['Manger 5 fruits et légumes par jour', 'Eat 5 fruits and veggies a day', '5 Portionen Obst und Gemüse pro Tag'],
+  'tour.demo.result': ['Vos objectifs précis', 'Your specific goals', 'Ihre konkreten Ziele'],
+  'tour.demo.empty': [
+    'Vos objectifs mesurables apparaîtront ici.',
+    'Your measurable goals will appear here.',
+    'Ihre messbaren Ziele erscheinen hier.',
+  ],
+
+  'tour.guide.title': ['Votre Guide IA prend l’initiative', 'Your AI Guide takes the initiative', 'Ihr KI-Guide ergreift die Initiative'],
+  'tour.guide.body': [
+    'Le Guide IA vous pose des questions pour clarifier votre objectif, repère ce qui risque de vous freiner et propose des micro-actions adaptées à votre résolution.',
+    'The AI Guide asks clarifying questions, spots friction points, and suggests micro-actions tailored to your specific resolution.',
+    'Der KI-Guide stellt klärende Fragen, erkennt Hürden und schlägt Mikro-Aktionen vor, die zu Ihrem Vorsatz passen.',
+  ],
+  'tour.guide.tip': [
+    'En version gratuite, l’échange apparaît flouté : connectez-vous ou passez à Premium pour discuter avec le guide.',
+    'On the free plan the conversation appears blurred: sign in or upgrade to Premium to chat with the guide.',
+    'Im kostenlosen Tarif erscheint der Chat unscharf: Melden Sie sich an oder wechseln Sie zu Premium, um mit dem Guide zu chatten.',
+  ],
+
+  'tour.reminders.title': ['Des rappels par e-mail toute l’année', 'Email check-ins all year long', 'E-Mail-Erinnerungen das ganze Jahr'],
+  'tour.reminders.body': [
+    'Choisissez le jour et l’heure d’un e-mail de suivi. De temps en temps, il vous invite à faire le point sur vos résolutions, sans jamais vous submerger.',
+    'Pick the day and time for a check-in email. Every so often it nudges you to review how your resolutions are going, without ever overwhelming you.',
+    'Wählen Sie Tag und Uhrzeit für eine Check-in-Mail. Von Zeit zu Zeit lädt sie Sie ein, den Stand Ihrer Vorsätze zu prüfen, ohne Sie zu überfordern.',
+  ],
 } satisfies Record<string, readonly [string, string, string]>
 
 export type TKey = keyof typeof DICT

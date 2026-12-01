@@ -16,6 +16,7 @@ import { Dashboard } from './dashboard/dashboard'
 import { defaultUnlockDate } from './dashboard/capsule-view'
 
 const DASHBOARD_STEP = 4
+const TOUR_SEEN_KEY = 'vizion:dashboard-tour-seen'
 
 export function Planner() {
   const { lang } = useI18n()
@@ -30,10 +31,31 @@ export function Planner() {
     resolutionsRef.current = resolutions
   }, [resolutions])
 
+  const [tourOpen, setTourOpen] = useState(false)
+
+  const openTour = useCallback(() => setTourOpen(true), [])
+  const closeTour = useCallback(() => {
+    setTourOpen(false)
+    try {
+      localStorage.setItem(TOUR_SEEN_KEY, '1')
+    } catch {}
+  }, [])
+
   const go = useCallback((next: number) => {
     setStep(next)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
+
+  useEffect(() => {
+    if (step !== DASHBOARD_STEP) return
+    let seen = true
+    try {
+      seen = localStorage.getItem(TOUR_SEEN_KEY) === '1'
+    } catch {}
+    if (seen) return
+    const timer = setTimeout(() => setTourOpen(true), 700)
+    return () => clearTimeout(timer)
+  }, [step])
 
   const onSynced = useCallback(
     (data: AccountData) => {
@@ -122,6 +144,9 @@ export function Planner() {
             onAddCapsule={addCapsule}
             onHome={() => go(0)}
             onRestart={restart}
+            tourOpen={tourOpen}
+            onTourOpen={openTour}
+            onTourClose={closeTour}
           />
         </motion.div>
       ) : (
