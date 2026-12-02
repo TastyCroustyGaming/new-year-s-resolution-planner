@@ -22,23 +22,27 @@ export function EditableText({ value, onChange, label, className, maxLength = 80
 
   return (
     <span className="group/edit relative flex w-full items-center gap-2">
-      <input
+      <textarea
         aria-label={label}
+        rows={1}
         value={draft ?? value}
         maxLength={maxLength}
         onFocus={() => setDraft(value)}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => setDraft(e.target.value.replace(/\s*\n+\s*/g, ' '))}
         onBlur={commit}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) e.currentTarget.blur()
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+            e.preventDefault()
+            e.currentTarget.blur()
+          }
           if (e.key === 'Escape') {
             setDraft(null)
-            requestAnimationFrame(() => (e.target as HTMLInputElement).blur())
+            requestAnimationFrame(() => (e.target as HTMLTextAreaElement).blur())
           }
         }}
         className={cn(
-          'w-full min-w-0 rounded-lg bg-transparent outline-none transition-all duration-300 ease-in-out',
+          'block field-sizing-content w-full min-w-0 resize-none overflow-hidden rounded-lg bg-transparent outline-none transition-all duration-300 ease-in-out',
           'hover:bg-neutral-900/[0.03] focus:bg-white/70 focus:ring-2 focus:ring-neutral-900/10',
           className,
         )}
