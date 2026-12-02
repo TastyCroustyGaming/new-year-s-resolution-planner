@@ -1,10 +1,23 @@
 import { ApiError, GoogleGenAI, Type, type Content, type FunctionDeclaration } from '@google/genai'
 import { z } from 'zod'
+import { createClient } from '@/lib/supabase/server'
+import { checkRateLimit, clientIp, type RateLimit } from '@/lib/rate-limit'
 
 export const maxDuration = 30
 
 const MODEL = 'gemini-3.5-flash'
 const HISTORY_LIMIT = 8
+const MAX_BODY_BYTES = 48_000
+const MAX_OUTPUT_TOKENS = 1024
+
+const USER_LIMITS: RateLimit[] = [
+  { limit: 10, windowMs: 60_000 },
+  { limit: 200, windowMs: 24 * 60 * 60_000 },
+]
+const VISITOR_LIMITS: RateLimit[] = [
+  { limit: 5, windowMs: 60_000 },
+  { limit: 30, windowMs: 24 * 60 * 60_000 },
+]
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? process.env.API_KEY_GEMINI })
 
@@ -31,7 +44,7 @@ const requestSchema = z.object({
   messages: z
     .array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().min(1).max(4000) }))
     .min(1)
-    .max(200),
+    .max(HISTORY_LIMIT),
   resolution: z.object({
     titre: z.string().max(200),
     description: z.string().max(1000).default(''),
@@ -65,12 +78,47 @@ function extractText(content?: Content) {
     .trim()
 }
 
+async function currentUserId() {
+  try {
+    const supabase = await createClient()
+    const { data } = await supabase.auth.getUser()
+    return data.user?.id ?? null
+  } catch {
+    return null
+  }
+}
+
 export async function POST(req: Request) {
-  const parsed = requestSchema.safeParse(await req.json().catch(() => null))
+  const declaredLength = Number(req.headers.get('content-length') ?? 0)
+  if (declaredLength > MAX_BODY_BYTES) {
+    return Response.json({ error: 'Request too large' }, { status: 413 })
+  }
+
+  const userId = await currentUserId()
+  const verdict = userId
+    ? checkRateLimit(`coach:user:${userId}`, USER_LIMITS)
+    : checkRateLimit(`coach:ip:${clientIp(req)}`, VISITOR_LIMITS)
+
+  const raw = await req.text().catch(() => '')
+  if (raw.length > MAX_BODY_BYTES) {
+    return Response.json({ error: 'Request too large' }, { status: 413 })
+  }
+  let body: unknown = null
+  try {
+    body = JSON.parse(raw)
+  } catch {}
+  const parsed = requestSchema.safeParse(body)
   if (!parsed.success) {
     return Response.json({ error: 'Invalid request' }, { status: 400 })
   }
   const { persona, lang, messages, resolution: r, opening } = parsed.data
+
+  if (!verdict.ok) {
+    return Response.json(
+      { error: RATE_LIMIT_MESSAGES[lang], rateLimited: true },
+      { status: 429, headers: { 'Retry-After': String(verdict.retryAfterSeconds) } },
+    )
+  }
 
   const systemInstruction = `You are Vizion, an AI coach for New Year's resolutions. Always reply in ${LANGUAGE_NAMES[lang]}.
 ${PERSONAS[persona]}
@@ -105,7 +153,12 @@ Live context of the active resolution:
     const response = await ai.models.generateContent({
       model: MODEL,
       contents,
-      config: { systemInstruction, tools: [{ functionDeclarations: [proposerEtape] }], temperature: 0.8 },
+      config: {
+        systemInstruction,
+        tools: [{ functionDeclarations: [proposerEtape] }],
+        temperature: 0.8,
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
+      },
     })
 
     const steps = (response.functionCalls ?? [])
@@ -136,6 +189,7 @@ Live context of the active resolution:
         config: {
           systemInstruction: `${systemInstruction}\n\nThe proposed steps are already displayed as cards. Now write your short text reply (do not repeat the steps word for word).`,
           temperature: 0.8,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
         },
       })
       text = extractText(followUp.candidates?.[0]?.content)
