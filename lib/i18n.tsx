@@ -493,13 +493,6 @@ const DICT = {
   'swatch.auto': ['Automatique', 'Automatic', 'Automatisch'],
   'swatch.autoTitle': ['Couleur automatique (règle du niveau)', 'Automatic color (level rule)', 'Automatische Farbe (Stufenregel)'],
 
-  'title.sport': ['Routine sportive', 'Workout routine', 'Sportroutine'],
-  'title.reading': ['Rituel de lecture', 'Reading ritual', 'Leseritual'],
-  'title.money': ['Épargne & budget', 'Savings & budget', 'Sparen & Budget'],
-  'title.mind': ['Pleine conscience', 'Mindfulness', 'Achtsamkeit'],
-  'title.food': ['Alimentation saine', 'Healthy eating', 'Gesunde Ernährung'],
-  'title.learning': ['Apprentissage continu', 'Continuous learning', 'Lebenslanges Lernen'],
-
   'tour.aria': ['Guide de découverte du dashboard', 'Dashboard discovery guide', 'Dashboard-Entdeckungstour'],
   'tour.replay': ['Revoir le guide', 'Replay the guide', 'Guide erneut ansehen'],
   'tour.replayDesc': [

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useI18n } from '@/lib/i18n'
 import { createResolution, PASTELS, type Capsule, type OnboardingLevel, type Resolution } from '@/lib/resolutions'
 import { useAccount } from '@/lib/supabase/use-account'
 import type { AccountData } from '@/lib/supabase/sync'
@@ -19,7 +18,6 @@ const DASHBOARD_STEP = 4
 const TOUR_SEEN_KEY = 'vizion:dashboard-tour-seen'
 
 export function Planner() {
-  const { lang } = useI18n()
   const [step, setStep] = useState(0)
   const [resolutions, setResolutions] = useState<Resolution[]>([])
   const [capsules, setCapsules] = useState<Capsule[]>([])
@@ -72,7 +70,7 @@ export function Planner() {
     const lastPastel = resolutions.at(-1)?.pastel
     const choices = PASTELS.filter((p) => p !== lastPastel)
     const pastel = choices[Math.floor(Math.random() * choices.length)]
-    const r = createResolution(text, lang, { pastel, presetId, ...(presetId && { title: text }) })
+    const r = createResolution(text, { pastel, presetId })
     setResolutions((prev) => [...prev, r])
     remote.addResolution(r)
   }
