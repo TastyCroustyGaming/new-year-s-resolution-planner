@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
-import { BellRing, Check, ImagePlus, Palette, RotateCcw } from 'lucide-react'
+import { BellRing, Check, CircleHelp, ImagePlus, Palette, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
 import { ALL_LEVELS, LEVELS, type ColorRules, type Level, type Pastel, type Resolution } from '@/lib/resolutions'
@@ -74,6 +74,7 @@ type SettingsViewProps = {
   emailSettings: EmailSettings
   onEmailSettings: (settings: EmailSettings) => void
   onRestart: () => void
+  onReplayTour: () => void
 }
 
 const field =
@@ -87,6 +88,7 @@ export function SettingsView({
   emailSettings,
   onEmailSettings,
   onRestart,
+  onReplayTour,
 }: SettingsViewProps) {
   const { t } = useI18n()
   const setEmail = (patch: Partial<EmailSettings>) => onEmailSettings({ ...emailSettings, ...patch })
@@ -183,7 +185,7 @@ export function SettingsView({
         </ul>
       </fieldset>
 
-      <fieldset className="mt-10 border-t border-neutral-100">
+      <fieldset data-tour="reminders" className="mt-10 border-t border-neutral-100">
         <legend className="flex items-center gap-2 pt-8 text-xs uppercase tracking-[0.2em] text-neutral-400">
           <BellRing className="size-3.5" aria-hidden />
           {t('settings.reminders')}
@@ -234,8 +236,18 @@ export function SettingsView({
         <p className="mt-3 text-xs text-neutral-400">{t('settings.remindersNote')}</p>
       </fieldset>
 
-      <div className="mt-10 border-t border-neutral-100 pt-6">
-        <GhostButton onClick={onRestart} className="-ml-5 text-neutral-500 hover:text-neutral-900">
+      <div className="mt-10 flex flex-col gap-4 border-t border-neutral-100 pt-6">
+        <div className="flex flex-col gap-1">
+          <p className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-neutral-400">
+            <CircleHelp className="size-3.5" aria-hidden />
+            {t('tour.settingsTitle')}
+          </p>
+          <p className="text-sm text-neutral-500">{t('tour.replayDesc')}</p>
+          <GhostButton onClick={onReplayTour} size="sm" className="mt-2 w-fit border-neutral-200">
+            {t('tour.replay')}
+          </GhostButton>
+        </div>
+        <GhostButton onClick={onRestart} className="-ml-5 w-fit text-neutral-500 hover:text-neutral-900">
           <RotateCcw className="size-3.5" aria-hidden />
           {t('settings.restart')}
         </GhostButton>

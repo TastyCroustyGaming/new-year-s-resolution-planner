@@ -93,7 +93,7 @@ function AddModal({
   onClose: () => void
   onAdd: (r: Resolution) => void
 }) {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const [text, setText] = useState('')
   const [level, setLevel] = useState<OnboardingLevel>(2)
   const [ideas, setIdeas] = useState<string[]>([])
@@ -131,7 +131,7 @@ function AddModal({
   function submit() {
     const value = text.trim()
     if (!value) return
-    onAdd(createResolution(value, lang, { level: isTask ? 4 : level }))
+    onAdd(createResolution(value, { level: isTask ? 4 : level }))
   }
 
   return (

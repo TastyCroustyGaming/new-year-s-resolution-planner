@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useI18n } from '@/lib/i18n'
 import { createResolution, PASTELS, type Capsule, type OnboardingLevel, type Resolution } from '@/lib/resolutions'
 import { useAccount } from '@/lib/supabase/use-account'
 import type { AccountData } from '@/lib/supabase/sync'
@@ -16,9 +15,9 @@ import { Dashboard } from './dashboard/dashboard'
 import { defaultUnlockDate } from './dashboard/capsule-view'
 
 const DASHBOARD_STEP = 4
+const TOUR_SEEN_KEY = 'vizion:dashboard-tour-seen'
 
 export function Planner() {
-  const { lang } = useI18n()
   const [step, setStep] = useState(0)
   const [resolutions, setResolutions] = useState<Resolution[]>([])
   const [capsules, setCapsules] = useState<Capsule[]>([])
@@ -30,10 +29,31 @@ export function Planner() {
     resolutionsRef.current = resolutions
   }, [resolutions])
 
+  const [tourOpen, setTourOpen] = useState(false)
+
+  const openTour = useCallback(() => setTourOpen(true), [])
+  const closeTour = useCallback(() => {
+    setTourOpen(false)
+    try {
+      localStorage.setItem(TOUR_SEEN_KEY, '1')
+    } catch {}
+  }, [])
+
   const go = useCallback((next: number) => {
     setStep(next)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
+
+  useEffect(() => {
+    if (step !== DASHBOARD_STEP) return
+    let seen = true
+    try {
+      seen = localStorage.getItem(TOUR_SEEN_KEY) === '1'
+    } catch {}
+    if (seen) return
+    const timer = setTimeout(() => setTourOpen(true), 700)
+    return () => clearTimeout(timer)
+  }, [step])
 
   const onSynced = useCallback(
     (data: AccountData) => {
@@ -50,7 +70,7 @@ export function Planner() {
     const lastPastel = resolutions.at(-1)?.pastel
     const choices = PASTELS.filter((p) => p !== lastPastel)
     const pastel = choices[Math.floor(Math.random() * choices.length)]
-    const r = createResolution(text, lang, { pastel, presetId, ...(presetId && { title: text }) })
+    const r = createResolution(text, { pastel, presetId })
     setResolutions((prev) => [...prev, r])
     remote.addResolution(r)
   }
@@ -122,6 +142,9 @@ export function Planner() {
             onAddCapsule={addCapsule}
             onHome={() => go(0)}
             onRestart={restart}
+            tourOpen={tourOpen}
+            onTourOpen={openTour}
+            onTourClose={closeTour}
           />
         </motion.div>
       ) : (

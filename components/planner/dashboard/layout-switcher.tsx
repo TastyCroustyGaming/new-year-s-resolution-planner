@@ -14,7 +14,7 @@ export function LayoutSwitcher({ layout, onChange }: { layout: BoardLayout; onCh
     { id: 'canvas' as const, label: t('layout.canvas'), Icon: Shapes },
   ]
   return (
-    <div role="group" aria-label={t('layout.aria')} className="flex rounded-full border border-neutral-200/80 bg-white p-1">
+    <div role="group" data-tour="view-switcher" aria-label={t('layout.aria')} className="flex rounded-full border border-neutral-200/80 bg-white p-1">
       {options.map(({ id, label, Icon }) => (
         <button
           key={id}

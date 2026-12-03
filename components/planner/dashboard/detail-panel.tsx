@@ -22,11 +22,13 @@ import { EditableText } from './editable-text'
 import { ColorSwatches } from './color-swatches'
 import { CooldownTimer, useNow } from './cooldown'
 import { GuideChat } from './guide-chat'
+import { appendStep } from '@/lib/coach-steps'
 
 type DetailPanelProps = {
   resolution: Resolution | null
   pastel: Pastel | null
   plan: Plan
+  signedIn: boolean
   chatMessages: UIMessage[]
   onChatChange: (messages: UIMessage[]) => void
   onUpdate: (id: string, patch: Partial<Resolution>) => void
@@ -150,7 +152,7 @@ const chip = (active: boolean) =>
 function PanelContent({
   resolution,
   pastel,
-  plan,
+  signedIn,
   chatMessages,
   onChatChange,
   onUpdate,
@@ -204,6 +206,7 @@ function PanelContent({
 
       {resolution.level !== 4 && (
         <section
+          data-tour="goals"
           className="flex flex-col gap-2 rounded-2xl p-4"
           style={{ backgroundColor: pastel.bg, color: pastel.ink }}
         >
@@ -227,7 +230,7 @@ function PanelContent({
         </section>
       )}
 
-      <section aria-labelledby="guide-heading" className="flex flex-col gap-2">
+      <section data-tour="guide" aria-labelledby="guide-heading" className="flex flex-col gap-2">
         <h3 id="guide-heading" className={sectionTitle}>
           <Sparkles className="size-3.5" aria-hidden />
           {t('guide.name')}
@@ -235,10 +238,15 @@ function PanelContent({
         <GuideChat
           resolution={resolution}
           pastel={pastel}
-          plan={plan}
+          isAuthenticated={signedIn}
           chatMessages={chatMessages}
           onChatChange={onChatChange}
-          onUpgrade={onUpgrade}
+          onAddStep={(step) => {
+            const goals = appendStep(resolution.goals, step)
+            if (goals === null) return false
+            patch({ goals })
+            return true
+          }}
           onSignIn={onSignIn}
         />
       </section>

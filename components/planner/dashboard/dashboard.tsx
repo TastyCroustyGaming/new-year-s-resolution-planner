@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react'
 import type { UIMessage } from 'ai'
-import { Crown, LogIn, LogOut, UserRound } from 'lucide-react'
+import { CircleHelp, Crown, LogIn, LogOut, UserRound } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { effectivePastel, endDate, type Capsule, type Plan, type Resolution } from '@/lib/resolutions'
 import type { Profile } from '@/lib/supabase/sync'
@@ -18,6 +18,7 @@ import { AddMenu } from './add-menu'
 import { CompletionOverlay } from './completion-overlay'
 import { EditableText } from './editable-text'
 import { backgroundStyle, type BackgroundChoice } from './backgrounds'
+import { DashboardTour, type TourStepId } from './dashboard-tour'
 
 type DashboardProps = {
   resolutions: Resolution[]
@@ -32,6 +33,9 @@ type DashboardProps = {
   onAddCapsule: (capsule: Capsule) => void
   onHome: () => void
   onRestart: () => void
+  tourOpen: boolean
+  onTourOpen: () => void
+  onTourClose: () => void
 }
 
 export function Dashboard({
@@ -47,6 +51,9 @@ export function Dashboard({
   onAddCapsule,
   onHome,
   onRestart,
+  tourOpen,
+  onTourOpen,
+  onTourClose,
 }: DashboardProps) {
   const { t } = useI18n()
   const [view, setView] = useState<DashboardView>('resolutions')
@@ -89,6 +96,21 @@ export function Dashboard({
     },
     [overlayResolution, onUpdate],
   )
+  const firstResolutionId = resolutions[0]?.id ?? null
+  const prepareTour = useCallback(
+    (id: TourStepId) => {
+      setView(id === 'reminders' ? 'settings' : 'resolutions')
+      if (id === 'goals' || id === 'guide') {
+        setLayout('list')
+        setSelectedId((current) => current ?? firstResolutionId)
+      }
+    },
+    [firstResolutionId],
+  )
+  const finishTour = useCallback(() => {
+    setView('resolutions')
+    onTourClose()
+  }, [onTourClose])
   const closeAuth = useCallback(() => setAuthMode(null), [])
   const openUpgrade = useCallback(() => setAuthMode('premium'), [])
   const openSignIn = useCallback(() => setAuthMode('signin'), [])
@@ -125,6 +147,15 @@ export function Dashboard({
             </button>
             <div className="flex flex-wrap items-center gap-2">
               {view === 'resolutions' && <LayoutSwitcher layout={layout} onChange={setLayout} />}
+              <button
+                type="button"
+                onClick={onTourOpen}
+                aria-label={t('tour.replay')}
+                title={t('tour.replay')}
+                className="flex size-8 items-center justify-center rounded-full border border-neutral-200/80 bg-white text-neutral-500 transition-all duration-300 ease-in-out hover:border-neutral-400 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20"
+              >
+                <CircleHelp className="size-4" aria-hidden />
+              </button>
               <AccountButton
                 authenticated={signedIn}
                 premium={premium}
@@ -199,6 +230,7 @@ export function Dashboard({
                 emailSettings={emailSettings}
                 onEmailSettings={setEmailSettings}
                 onRestart={onRestart}
+                onReplayTour={onTourOpen}
               />
             )}
           </main>
@@ -208,6 +240,7 @@ export function Dashboard({
               resolution={selected}
               pastel={selected ? effectivePastel(selected, colorRules) : null}
               plan={plan}
+              signedIn={signedIn}
               chatMessages={selected ? (chats.current.get(`${selected.id}-guide`) ?? []) : []}
               onChatChange={onGuideChange}
               onUpdate={onUpdate}
@@ -237,6 +270,8 @@ export function Dashboard({
       />
 
       <AuthModal mode={authMode} signedIn={signedIn} onClose={closeAuth} onGoogle={onGoogleSignIn} />
+
+      {tourOpen && <DashboardTour onPrepare={prepareTour} onClose={finishTour} />}
     </div>
   )
 }

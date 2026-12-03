@@ -1,4 +1,3 @@
-import { translate, type Lang, type TKey } from './i18n'
 
 export type Level = 1 | 2 | 3 | 4
 export type OnboardingLevel = 1 | 2 | 3
@@ -124,37 +123,11 @@ export function effectivePastel(r: Resolution, rules: ColorRules) {
   return r.customPastel ?? (r.level ? rules[r.level] : r.pastel)
 }
 
-const TITLE_LIBRARY: { keywords: string[]; title: TKey }[] = [
-  {
-    keywords: ['sport', 'courir', 'course', '5km', '5k', 'run', 'gym', 'muscu', 'yoga', 'marche', 'vélo', 'fitness', 'laufen', 'joggen'],
-    title: 'title.sport',
-  },
-  { keywords: ['lire', 'livre', 'lecture', 'read', 'book', 'lesen', 'buch'], title: 'title.reading' },
-  {
-    keywords: ['argent', 'épargn', 'econom', 'économ', 'budget', 'save', 'money', 'invest', 'voyage', 'sparen', 'geld'],
-    title: 'title.money',
-  },
-  { keywords: ['médit', 'medit', 'stress', 'calme', 'mental', 'respir', 'mindful', 'achtsam'], title: 'title.mind' },
-  { keywords: ['manger', 'alimentation', 'sucre', 'cuisine', 'healthy', 'eat', 'boire', 'essen', 'ernähr'], title: 'title.food' },
-  {
-    keywords: ['apprendre', 'langue', 'anglais', 'espagnol', 'japonais', 'learn', 'cours', 'code', 'design', 'lernen', 'sprache'],
-    title: 'title.learning',
-  },
-]
-
-export function summarizeTitle(text: string, lang: Lang) {
-  const lower = text.toLowerCase()
-  const match = TITLE_LIBRARY.find((entry) => entry.keywords.some((k) => lower.includes(k)))
-  if (match) return translate(lang, match.title)
-  const words = text.trim().split(/\s+/).slice(0, 3).join(' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-export function createResolution(text: string, lang: Lang, extra: Partial<Resolution> = {}): Resolution {
+export function createResolution(text: string, extra: Partial<Resolution> = {}): Resolution {
   return {
     id: crypto.randomUUID(),
     text,
-    title: summarizeTitle(text, lang),
+    title: text.trim(),
     pastel: PASTELS[Math.floor(Math.random() * PASTELS.length)],
     customPastel: null,
     x: 0,
