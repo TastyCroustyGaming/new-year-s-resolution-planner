@@ -18,6 +18,11 @@ const VISITOR_LIMITS: RateLimit[] = [
   { limit: 5, windowMs: 60_000 },
   { limit: 30, windowMs: 24 * 60 * 60_000 },
 ]
+// Per-instance ceiling across all callers, so rotating IPs cannot multiply the paid Gemini spend.
+const GLOBAL_LIMITS: RateLimit[] = [
+  { limit: 120, windowMs: 60_000 },
+  { limit: 5000, windowMs: 24 * 60 * 60_000 },
+]
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? process.env.API_KEY_GEMINI })
 
@@ -95,9 +100,11 @@ export async function POST(req: Request) {
   }
 
   const userId = await currentUserId()
-  const verdict = userId
+  const clientVerdict = userId
     ? checkRateLimit(`coach:user:${userId}`, USER_LIMITS)
     : checkRateLimit(`coach:ip:${clientIp(req)}`, VISITOR_LIMITS)
+  // Checked only after the caller's own limit passes, so a blocked abuser cannot drain the shared budget.
+  const verdict = clientVerdict.ok ? checkRateLimit('coach:global', GLOBAL_LIMITS) : clientVerdict
 
   const raw = await req.text().catch(() => '')
   if (raw.length > MAX_BODY_BYTES) {
