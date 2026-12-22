@@ -20,6 +20,7 @@ export const LOCALES: Record<Lang, string> = { fr: 'fr-FR', en: 'en-GB', de: 'de
 // French, English and German live here; the other languages have one file each in ./locales.
 const DICT = {
   'lang.label': ['Langue', 'Language', 'Sprache'],
+  'theme.toggle': ['Changer de thème', 'Toggle theme', 'Design wechseln'],
   'common.continue': ['Continuer', 'Continue', 'Weiter'],
   'common.close': ['Fermer', 'Close', 'Schließen'],
   'common.add': ['Ajouter', 'Add', 'Hinzufügen'],

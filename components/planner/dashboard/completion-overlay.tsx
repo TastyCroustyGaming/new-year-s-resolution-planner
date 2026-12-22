@@ -80,7 +80,7 @@ function Content({
   const friction = resolution.friction ? t(`friction.${resolution.friction}`) : null
 
   return (
-    <div className="flex flex-col gap-6 rounded-[2rem] border border-neutral-200/80 bg-white p-6 shadow-2xl shadow-neutral-950/10 sm:p-10">
+    <div className="flex flex-col gap-6 rounded-[2rem] border border-neutral-200/80 bg-white p-6 shadow-2xl shadow-black/10 sm:p-10">
       <button
         type="button"
         onClick={() => onClose(null)}
@@ -91,7 +91,7 @@ function Content({
       </button>
 
       <div className="flex flex-col items-start gap-4">
-        <span className="flex size-12 items-center justify-center rounded-2xl" style={{ backgroundColor: pastel.bg, color: pastel.ink }}>
+        <span className="on-pastel flex size-12 items-center justify-center rounded-2xl" style={{ backgroundColor: pastel.bg, color: pastel.ink }}>
           <Trophy className="size-5" aria-hidden />
         </span>
         <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">
@@ -102,7 +102,7 @@ function Content({
         </h2>
       </div>
 
-      <dl className="grid grid-cols-2 gap-4 rounded-2xl p-5 sm:grid-cols-4" style={{ backgroundColor: pastel.bg, color: pastel.ink }}>
+      <dl className="on-pastel grid grid-cols-2 gap-4 rounded-2xl p-5 sm:grid-cols-4" style={{ backgroundColor: pastel.bg, color: pastel.ink }}>
         {[
           { label: t('done.progress'), value: `${percent} %` },
           { label: t('done.checkins'), value: `${resolution.checkIns}${target ? ` / ${target}` : ''}` },

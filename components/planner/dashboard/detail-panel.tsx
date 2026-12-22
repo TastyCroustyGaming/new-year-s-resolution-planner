@@ -214,7 +214,7 @@ function PanelContent({
       {resolution.level !== 4 && (
         <section
           data-tour="goals"
-          className="flex flex-col gap-2 rounded-2xl p-4"
+          className="on-pastel flex flex-col gap-2 rounded-2xl p-4"
           style={{ backgroundColor: pastel.bg, color: pastel.ink }}
         >
           <label htmlFor={`goals-${id}`} className="flex items-center gap-2 text-sm font-medium">

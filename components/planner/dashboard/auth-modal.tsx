@@ -67,7 +67,7 @@ export function AuthModal({ mode, signedIn, onClose, onGoogle }: AuthModalProps)
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-50 flex overflow-y-auto bg-neutral-950/20 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex overflow-y-auto bg-black/20 p-4 dark:bg-black/60 backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div
@@ -79,7 +79,7 @@ export function AuthModal({ mode, signedIn, onClose, onGoogle }: AuthModalProps)
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative m-auto w-full max-w-md rounded-3xl border border-neutral-200/80 bg-white p-8 shadow-2xl shadow-neutral-950/10"
+            className="relative m-auto w-full max-w-md rounded-3xl border border-neutral-200/80 bg-white p-8 shadow-2xl shadow-black/10"
           >
             <button
               type="button"

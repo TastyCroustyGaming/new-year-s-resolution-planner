@@ -168,7 +168,7 @@ export function SettingsView({
             <li key={l} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="flex items-center gap-3 text-sm text-neutral-900">
                 <span
-                  className="rounded-full px-2.5 py-1 text-xs font-medium"
+                  className="on-pastel rounded-full px-2.5 py-1 text-xs font-medium"
                   style={{ backgroundColor: colorRules[l].bg, color: colorRules[l].ink }}
                 >
                   {t(`level.${l}.title`)}

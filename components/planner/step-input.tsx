@@ -56,7 +56,7 @@ function PresetPill({ preset, selected, onToggle }: { preset: Preset; selected: 
       className={cn(
         'flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors duration-300 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20',
         selected
-          ? 'border-transparent font-medium shadow-[0_8px_24px_-14px_rgba(0,0,0,0.25)]'
+          ? 'on-pastel border-transparent font-medium shadow-[0_8px_24px_-14px_rgba(0,0,0,0.25)]'
           : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-950',
       )}
       style={selected ? { backgroundColor: selected.pastel.bg, color: selected.pastel.ink } : undefined}
@@ -160,7 +160,7 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.8 }}
-                    className="flex items-center gap-1 rounded-full py-2 pl-4 pr-1.5 text-sm font-medium"
+                    className="on-pastel flex items-center gap-1 rounded-full py-2 pl-4 pr-1.5 text-sm font-medium"
                     style={{ backgroundColor: r.pastel.bg, color: r.pastel.ink }}
                   >
                     <span className="max-w-[14rem] truncate">{r.text}</span>

@@ -19,6 +19,7 @@ import { CompletionOverlay } from './completion-overlay'
 import { EditableText } from './editable-text'
 import { chatOf, useCoachStore } from '@/lib/coach-store'
 import { LanguageSwitcher } from '../language-switcher'
+import { ThemeToggle } from '../theme-toggle'
 import { backgroundStyle, type BackgroundChoice } from './backgrounds'
 import { DashboardTour, type TourStepId } from './dashboard-tour'
 
@@ -149,6 +150,7 @@ export function Dashboard({
             </button>
             <div className="flex flex-wrap items-center gap-2">
               <LanguageSwitcher />
+              <ThemeToggle />
               {view === 'resolutions' && <LayoutSwitcher layout={layout} onChange={setLayout} />}
               <button
                 type="button"

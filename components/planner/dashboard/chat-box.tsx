@@ -218,7 +218,7 @@ export function AssistantBubble({
       animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
       transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        'max-w-[92%] self-start whitespace-pre-wrap break-words rounded-2xl rounded-bl-md px-3.5 py-2.5 text-sm leading-relaxed',
+        'on-pastel max-w-[92%] self-start whitespace-pre-wrap break-words rounded-2xl rounded-bl-md px-3.5 py-2.5 text-sm leading-relaxed',
         className,
       )}
       style={{ backgroundColor: pastel.bg, color: pastel.ink }}
@@ -258,7 +258,7 @@ function PaywalledBubble({
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="relative w-full max-w-[92%] self-start overflow-hidden rounded-2xl rounded-bl-md text-sm leading-relaxed"
+      className="on-pastel relative w-full max-w-[92%] self-start overflow-hidden rounded-2xl rounded-bl-md text-sm leading-relaxed"
       style={{ backgroundColor: pastel.bg, color: pastel.ink }}
     >
       <p className="whitespace-pre-wrap px-3.5 pt-2.5">
@@ -286,7 +286,7 @@ function PaywalledBubble({
               <button
                 type="button"
                 onClick={onUpgrade}
-                className="flex items-center justify-center gap-2 rounded-full bg-neutral-900 px-4 py-2.5 text-center text-xs font-medium text-white shadow-lg shadow-neutral-950/15 transition-all duration-300 ease-in-out hover:bg-neutral-700"
+                className="flex items-center justify-center gap-2 rounded-full bg-neutral-900 px-4 py-2.5 text-center text-xs font-medium text-white shadow-lg shadow-black/15 transition-all duration-300 ease-in-out hover:bg-neutral-700"
               >
                 <LockOpen className="size-3.5 shrink-0" aria-hidden />
                 {t('paywall.upgrade')}

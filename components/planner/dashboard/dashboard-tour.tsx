@@ -227,7 +227,7 @@ export function DashboardTour({ onPrepare, onClose }: DashboardTourProps) {
         animate={{ opacity: 1, y: 0, ...position }}
         transition={{ type: 'spring', stiffness: 380, damping: 40, opacity: { duration: 0.3 }, y: { duration: 0.4, ease: EASE } }}
         style={{ width: cardWidth }}
-        className="absolute flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-neutral-200/80 bg-white p-5 text-[#18181B] shadow-2xl outline-none scrollbar-subtle"
+        className="absolute flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-neutral-200/80 bg-white p-5 text-neutral-950 shadow-2xl outline-none scrollbar-subtle"
       >
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">

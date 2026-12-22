@@ -238,7 +238,7 @@ export function CoachChat({
         })}
         {busy && <CoachThinking pastel={pastel} label={t('guide.typing')} />}
         {error && (
-          <p role="alert" className="self-start rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">
+          <p role="alert" className="self-start rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950 dark:text-red-200">
             {error}
           </p>
         )}
@@ -314,7 +314,7 @@ export function CoachChat({
 function StepCard({ step, onAdd }: { step: StepData; onAdd: () => void }) {
   const { t } = useI18n()
   return (
-    <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-white/80 p-3 text-neutral-900 shadow-sm shadow-neutral-950/5">
+    <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-white/80 p-3 text-neutral-900 shadow-sm shadow-black/5">
       <div className="flex min-w-[9rem] flex-1 flex-col gap-0.5">
         <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-neutral-500">{t('coach.step.label')}</span>
         <span className="text-sm font-medium leading-snug">{step.title}</span>
@@ -331,7 +331,7 @@ function StepCard({ step, onAdd }: { step: StepData; onAdd: () => void }) {
         disabled={step.added}
         className={cn(
           'flex grow items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-all duration-300 ease-in-out',
-          step.added ? 'bg-emerald-50 text-emerald-700' : 'bg-neutral-900 text-white hover:bg-neutral-700',
+          step.added ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200' : 'bg-neutral-900 text-white hover:bg-neutral-700',
         )}
       >
         {step.added ? <Check className="size-3.5" aria-hidden /> : <Plus className="size-3.5" aria-hidden />}
@@ -347,7 +347,7 @@ function CoachThinking({ pastel, label }: { pastel: Pastel; label: string }) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       role="status"
-      className="flex items-center gap-1.5 self-start rounded-2xl rounded-bl-md px-4 py-3.5"
+      className="on-pastel flex items-center gap-1.5 self-start rounded-2xl rounded-bl-md px-4 py-3.5"
       style={{ backgroundColor: pastel.bg, color: pastel.ink }}
     >
       <span className="sr-only">{label}</span>

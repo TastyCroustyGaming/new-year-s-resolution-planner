@@ -114,7 +114,7 @@ function RatePill({ resolution, onAssign }: { resolution: Resolution; onAssign: 
         e.dataTransfer.setData('text/plain', resolution.id)
         e.dataTransfer.effectAllowed = 'move'
       }}
-      className="group flex max-w-full cursor-grab items-center gap-2 rounded-full py-2 pl-2.5 pr-2 text-sm font-medium active:cursor-grabbing"
+      className="on-pastel group flex max-w-full cursor-grab items-center gap-2 rounded-full py-2 pl-2.5 pr-2 text-sm font-medium active:cursor-grabbing"
       style={{ backgroundColor: resolution.pastel.bg, color: resolution.pastel.ink }}
     >
       <GripVertical className="size-3.5 shrink-0 opacity-40" aria-hidden />

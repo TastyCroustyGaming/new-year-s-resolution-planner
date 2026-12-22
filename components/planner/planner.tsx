@@ -12,6 +12,7 @@ import { StepInput } from './step-input'
 import { StepRate } from './step-rate'
 import { StepLetter } from './step-letter'
 import { LanguageSwitcher } from './language-switcher'
+import { ThemeToggle } from './theme-toggle'
 import { Dashboard } from './dashboard/dashboard'
 import { defaultUnlockDate } from './dashboard/capsule-view'
 
@@ -159,6 +160,7 @@ export function Planner() {
             <div className="flex items-center gap-6">
               {step > 0 && <Progress step={step} onNavigate={go} />}
               <LanguageSwitcher />
+              <ThemeToggle />
             </div>
           </header>
 

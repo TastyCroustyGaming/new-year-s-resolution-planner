@@ -30,9 +30,14 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light',
-  themeColor: '#ffffff',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#101013' },
+  ],
 }
+
+// Runs before the first paint so a dark visitor never sees a white flash.
+const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem('vizion:theme')}catch(e){}var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.add(d?'dark':'light')})()`
 
 export default function RootLayout({
   children,
@@ -40,7 +45,10 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="fr" className={`${geist.variable} ${serif.variable} bg-white`}>
+    <html lang="fr" className={`${geist.variable} ${serif.variable} bg-white`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="font-sans antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}

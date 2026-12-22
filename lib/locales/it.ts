@@ -2,6 +2,7 @@ import type { TKey } from '../i18n'
 
 export const it: Record<TKey, string> = {
   'lang.label': 'Lingua',
+  'theme.toggle': 'Cambia tema',
   'common.continue': 'Continua',
   'common.close': 'Chiudi',
   'common.add': 'Aggiungi',
