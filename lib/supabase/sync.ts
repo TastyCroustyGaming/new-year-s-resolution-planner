@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient, User } from '@supabase/supabase-js'
 import {
   DEFAULT_COLOR_RULES,
   PASTELS,
@@ -184,7 +184,7 @@ export function profileFields(patch: Partial<Profile>) {
   }
 }
 
-type Pending = { resolutions: Resolution[]; capsules: Capsule[] }
+type Pending = { resolutions: Resolution[]; capsules: Capsule[]; guestId?: string }
 
 export function stashPending(pending: Pending) {
   if (pending.resolutions.length === 0 && pending.capsules.length === 0) return
@@ -203,6 +203,14 @@ function readPending(): Pending | null {
 async function migratePending(supabase: SupabaseClient, userId: string) {
   const pending = readPending()
   if (!pending) return
+
+  // Signing in to another account than the guest one: the guest rows already use these ids.
+  if (pending.guestId && pending.guestId !== userId) {
+    pending.resolutions = pending.resolutions.map((r) => ({ ...r, id: crypto.randomUUID() }))
+    pending.capsules = pending.capsules.map((c) => ({ ...c, id: crypto.randomUUID() }))
+    delete pending.guestId
+    localStorage.setItem(PENDING_KEY, JSON.stringify(pending))
+  }
 
   if (pending.resolutions.length) {
     const { error } = await supabase
@@ -233,8 +241,10 @@ async function migratePending(supabase: SupabaseClient, userId: string) {
 
 export type AccountData = { profile: Profile; resolutions: Resolution[]; capsules: Capsule[] }
 
-export async function syncAccount(supabase: SupabaseClient, userId: string): Promise<AccountData> {
-  await migratePending(supabase, userId)
+export async function syncAccount(supabase: SupabaseClient, user: User): Promise<AccountData> {
+  const userId = user.id
+  // A guest keeps the stash for the real sign-in.
+  if (!user.is_anonymous) await migratePending(supabase, userId)
 
   const [profile, resolutions, notes] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', userId).maybeSingle<ProfileRow>(),

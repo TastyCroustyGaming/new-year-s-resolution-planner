@@ -11,5 +11,6 @@ export async function GET(request: NextRequest) {
     if (!error) return NextResponse.redirect(`${origin}/`)
   }
 
-  return NextResponse.redirect(`${origin}/?auth=error`)
+  const exists = searchParams.get('error_code') === 'identity_already_exists'
+  return NextResponse.redirect(`${origin}/?auth=${exists ? 'exists' : 'error'}`)
 }

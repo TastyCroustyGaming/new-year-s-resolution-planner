@@ -98,7 +98,8 @@ async function currentUserId() {
   try {
     const supabase = await createClient()
     const { data } = await supabase.auth.getUser()
-    return data.user?.id ?? null
+    // Guest accounts get the visitor limits.
+    return data.user && !data.user.is_anonymous ? data.user.id : null
   } catch {
     return null
   }

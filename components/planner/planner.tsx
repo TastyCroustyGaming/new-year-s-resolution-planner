@@ -65,7 +65,7 @@ export function Planner() {
     [go],
   )
 
-  const { user, profile, signInWithGoogle, signOut, updateProfile, remote } = useAccount(onSynced)
+  const { signedIn, profile, signInWithGoogle, signOut, updateProfile, remote } = useAccount(onSynced)
 
   function addResolution(text: string, presetId: string | null) {
     const lastPastel = resolutions.at(-1)?.pastel
@@ -135,7 +135,7 @@ export function Planner() {
           <Dashboard
             resolutions={resolutions}
             capsules={capsules}
-            signedIn={user !== null}
+            signedIn={signedIn}
             profile={profile}
             onProfileChange={updateProfile}
             onGoogleSignIn={() => signInWithGoogle({ resolutions, capsules })}
