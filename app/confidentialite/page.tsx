@@ -29,6 +29,11 @@ export default function PrivacyPage() {
             abus.
           </li>
           <li>
+            <strong>Rappel par e-mail</strong> : seulement si vous l’activez. Chaque semaine, votre adresse e-mail, les titres de
+            vos résolutions en cours et leur suivi sont transmis à Brevo pour composer et envoyer le message. Vous l’arrêtez dans
+            les paramètres ou par le lien présent dans chaque e-mail.
+          </li>
+          <li>
             <strong>Premium</strong> : si vous demandez à être prévenu, votre adresse sert à cet unique message.
           </li>
           <li>
@@ -58,6 +63,10 @@ export default function PrivacyPage() {
           <li>Vercel : hébergement du site et mesure d’audience (États-Unis, réseau mondial).</li>
           <li>Google : connexion Google et API Gemini (États-Unis et autres pays).</li>
           <li>Cloudflare : vérification anti-robot Turnstile (réseau mondial).</li>
+          <li>
+            Brevo : envoi des e-mails de rappel (France, Union européenne). Brevo peut mesurer l’ouverture des e-mails et les
+            clics sur leurs liens.
+          </li>
         </List>
         <p>
           Ces transferts hors de Suisse et de l’Union européenne s’appuient sur les garanties prévues par les conditions de
@@ -105,6 +114,10 @@ export default function PrivacyPage() {
               We process your plan (resolutions, goals, notes, check-ins, letters, settings), your Google name, email and picture
               if you sign in, or an anonymous guest ID, AI usage counts, a launch-notification request if you make one, IP
               addresses for abuse prevention, and cookie-free visit statistics.
+            </li>
+            <li>
+              If you turn on the weekly reminder, your e-mail address and the titles and progress of your open resolutions are
+              sent to Brevo (France), which may measure opens and clicks. You can stop it in the settings or from any reminder.
             </li>
             <li>
               Nothing is sent to the AI before you agree. Your resolutions, goals, notes, progress and messages are then sent to

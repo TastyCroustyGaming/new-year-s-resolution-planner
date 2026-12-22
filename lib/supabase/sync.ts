@@ -11,6 +11,7 @@ import {
   type Resolution,
   type Timeframe,
 } from '@/lib/resolutions'
+import type { Lang } from '@/lib/languages'
 
 export type Profile = {
   email: string | null
@@ -21,6 +22,11 @@ export type Profile = {
   banner: string | null
   /** Asked to be told when Premium opens. */
   premiumInterest: boolean
+  /** Weekly e-mail reminder: off until asked for. */
+  remindersEnabled: boolean
+  /** 0 is Sunday. Only Premium accounts choose it. */
+  reminderDay: number
+  reminderLang: Lang
 }
 
 export const GUEST_PROFILE: Profile = {
@@ -31,6 +37,9 @@ export const GUEST_PROFILE: Profile = {
   colorRules: DEFAULT_COLOR_RULES,
   banner: null,
   premiumInterest: false,
+  remindersEnabled: false,
+  reminderDay: 1,
+  reminderLang: 'fr',
 }
 
 const PENDING_KEY = 'vizion:pending-sync'
@@ -90,6 +99,9 @@ type ProfileRow = {
   custom_banner_text: string | null
   color_rules: Record<string, string> | null
   premium_interest_at: string | null
+  email_reminders_enabled: boolean
+  reminder_day: number
+  reminder_lang: Lang
 }
 
 function pastelToHex(p: Pastel) {
@@ -184,6 +196,9 @@ function rowToProfile(row: ProfileRow | null): Profile {
     colorRules: rules,
     banner: row.custom_banner_text && row.custom_banner_text !== DB_DEFAULT_BANNER ? row.custom_banner_text : null,
     premiumInterest: row.premium_interest_at !== null,
+    remindersEnabled: row.email_reminders_enabled,
+    reminderDay: row.reminder_day,
+    reminderLang: row.reminder_lang,
   }
 }
 
@@ -194,6 +209,13 @@ export function profileFields(patch: Partial<Profile>) {
     }),
     ...('banner' in patch && { custom_banner_text: patch.banner?.slice(0, 200) || null }),
     ...('premiumInterest' in patch && { premium_interest_at: patch.premiumInterest ? new Date().toISOString() : null }),
+    ...('remindersEnabled' in patch && {
+      email_reminders_enabled: patch.remindersEnabled,
+      // Kept as a proof of when the person asked for it.
+      reminders_consent_at: patch.remindersEnabled ? new Date().toISOString() : null,
+    }),
+    ...(patch.reminderDay !== undefined && { reminder_day: patch.reminderDay }),
+    ...(patch.reminderLang && { reminder_lang: patch.reminderLang }),
   }
 }
 
