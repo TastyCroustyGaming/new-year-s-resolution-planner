@@ -1,19 +1,23 @@
 'use client'
 
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { LANG_CODES, type Lang } from './languages'
+import { es } from './locales/es'
+import { it } from './locales/it'
 
-export type Lang = 'fr' | 'en' | 'de'
+export type { Lang }
 
-export const LANGS: { value: Lang; short: string; name: string }[] = [
-  { value: 'fr', short: 'FR', name: 'Français' },
-  { value: 'en', short: 'EN', name: 'English' },
-  { value: 'de', short: 'DE', name: 'Deutsch' },
+export const LANGS: { value: Lang; name: string }[] = [
+  { value: 'fr', name: 'Français' },
+  { value: 'en', name: 'English' },
+  { value: 'de', name: 'Deutsch' },
+  { value: 'it', name: 'Italiano' },
+  { value: 'es', name: 'Español' },
 ]
 
-const INDEX: Record<Lang, 0 | 1 | 2> = { fr: 0, en: 1, de: 2 }
+export const LOCALES: Record<Lang, string> = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', it: 'it-IT', es: 'es-ES' }
 
-export const LOCALES: Record<Lang, string> = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE' }
-
+// French, English and German live here; the other languages have one file each in ./locales.
 const DICT = {
   'lang.label': ['Langue', 'Language', 'Sprache'],
   'common.continue': ['Continuer', 'Continue', 'Weiter'],
@@ -304,6 +308,19 @@ const DICT = {
   'coach.chip.1': ['Découpe cet objectif', 'Break this goal down', 'Zerlege dieses Ziel'],
   'coach.chip.2': ['Mon plan est-il réaliste ?', 'Is my plan realistic?', 'Ist mein Plan realistisch?'],
   'coach.chip.3': ["J'ai procrastiné cette semaine", 'I procrastinated this week', 'Ich habe diese Woche prokrastiniert'],
+  'coach.chip.4': ['Quelle est ma prochaine action ?', 'What is my next action?', 'Was ist mein nächster Schritt?'],
+  'coach.chip.5': ['Aide-moi à rester motivé', 'Help me stay motivated', 'Hilf mir, motiviert zu bleiben'],
+  'coach.chip.6': ['Je manque de temps', "I'm short on time", 'Mir fehlt die Zeit'],
+  'coach.chip.7': ['Planifie ma semaine', 'Plan my week', 'Plane meine Woche'],
+  'coach.chip.8': ['Rends ça plus facile', 'Make this easier', 'Mach es mir leichter'],
+  'coach.chip.9': ['Comment mesurer mes progrès ?', 'How do I measure progress?', 'Wie messe ich meinen Fortschritt?'],
+  'coach.invite.title': ['Gardez votre progression', 'Keep your progress', 'Sichern Sie Ihren Fortschritt'],
+  'coach.invite.text': [
+    'Connectez-vous pour sauvegarder vos résolutions et continuer sans la limite d’essai.',
+    'Sign in to save your resolutions and keep chatting without the trial limit.',
+    'Melden Sie sich an, um Ihre Vorsätze zu speichern und ohne Testlimit weiterzuchatten.',
+  ],
+  'coach.invite.later': ['Plus tard', 'Later', 'Später'],
   'coach.step.label': ['Étape proposée', 'Suggested step', 'Vorgeschlagener Schritt'],
   'coach.step.add': ['Ajouter à ma résolution', 'Add to my resolution', 'Zu meinem Vorsatz hinzufügen'],
   'coach.step.added': ['Ajouté ✓', 'Added ✓', 'Hinzugefügt ✓'],
@@ -355,9 +372,9 @@ const DICT = {
   'auth.signin.eyebrow': ['Compte gratuit', 'Free account', 'Kostenloses Konto'],
   'auth.signin.title': ['Sauvegardez vos résolutions', 'Save your resolutions', 'Speichern Sie Ihre Vorsätze'],
   'auth.signin.desc': [
-    'Un clic suffit pour retrouver vos objectifs et vos discussions sur tous vos appareils.',
-    'One click is all it takes to find your goals and conversations on every device.',
-    'Ein Klick genügt, um Ihre Ziele und Gespräche auf allen Geräten wiederzufinden.',
+    'Un clic suffit pour retrouver vos objectifs sur tous vos appareils.',
+    'One click is all it takes to find your goals on every device.',
+    'Ein Klick genügt, um Ihre Ziele auf allen Geräten wiederzufinden.',
   ],
   'auth.google': ['Continuer avec Google', 'Continue with Google', 'Weiter mit Google'],
   'auth.redirecting': ['Redirection vers Google…', 'Redirecting to Google…', 'Weiterleitung zu Google…'],
@@ -566,11 +583,14 @@ export type TKey = keyof typeof DICT
 export type T = (key: TKey, vars?: Record<string, string | number>) => string
 
 export function translate(lang: Lang, key: TKey, vars?: Record<string, string | number>) {
-  const template: string = DICT[key][INDEX[lang]]
+  const template: string =
+    lang === 'it' ? it[key] : lang === 'es' ? es[key] : DICT[key][lang === 'fr' ? 0 : lang === 'en' ? 1 : 2]
   return vars ? template.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? '')) : template
 }
 
 type I18nValue = { lang: Lang; setLang: (lang: Lang) => void; t: T; formatDate: (date: Date | number) => string }
+
+const LANG_KEY = 'vizion:lang'
 
 const I18nContext = createContext<I18nValue | null>(null)
 
@@ -580,7 +600,18 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const setLang = useCallback((next: Lang) => {
     setLangState(next)
     document.documentElement.lang = next
+    try {
+      localStorage.setItem(LANG_KEY, next)
+    } catch {}
   }, [])
+
+  // Restored after mount so that the server and first client render match.
+  useEffect(() => {
+    try {
+      const saved = LANG_CODES.find((code) => code === localStorage.getItem(LANG_KEY))
+      if (saved) setLang(saved)
+    } catch {}
+  }, [setLang])
 
   const value = useMemo<I18nValue>(
     () => ({

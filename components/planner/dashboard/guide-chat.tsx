@@ -1,7 +1,6 @@
 'use client'
 
 import useSWR from 'swr'
-import type { UIMessage } from 'ai'
 import { Lock, ShieldAlert, Sparkles, Zap } from 'lucide-react'
 import { useI18n, type Lang, type T, type TKey } from '@/lib/i18n'
 import type { GuideIntro, Pastel, Resolution } from '@/lib/resolutions'
@@ -13,8 +12,7 @@ type GuideChatProps = {
   resolution: Resolution
   pastel: Pastel
   isAuthenticated: boolean
-  chatMessages: UIMessage[]
-  onChatChange: (messages: UIMessage[]) => void
+  fill?: boolean
   onAddStep: (step: CoachStep) => boolean
   onSignIn: () => void
 }
@@ -47,7 +45,7 @@ function fallbackIntro(t: T): GuideIntro {
   }
 }
 
-export function GuideChat({ resolution, pastel, isAuthenticated, chatMessages, onChatChange, onAddStep, onSignIn }: GuideChatProps) {
+export function GuideChat({ resolution, pastel, isAuthenticated, fill, onAddStep, onSignIn }: GuideChatProps) {
   const { t, lang } = useI18n()
   const greeting = t(`guide.q.${resolution.level ?? 2}` as TKey, { title: resolution.title })
   const { data, error } = useSWR(
@@ -115,8 +113,7 @@ export function GuideChat({ resolution, pastel, isAuthenticated, chatMessages, o
       resolution={resolution}
       pastel={pastel}
       isAuthenticated={isAuthenticated}
-      initialMessages={chatMessages}
-      onMessagesChange={onChatChange}
+      fill={fill}
       opening={opening}
       openingText={openingText}
       onAddStep={onAddStep}

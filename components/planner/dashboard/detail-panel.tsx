@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { UIMessage } from 'ai'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { BellRing, ChevronDown, Flag, Maximize2, Minimize2, Minus, Plus, Sparkles, Target } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -29,8 +29,6 @@ type DetailPanelProps = {
   pastel: Pastel | null
   plan: Plan
   signedIn: boolean
-  chatMessages: UIMessage[]
-  onChatChange: (messages: UIMessage[]) => void
   onUpdate: (id: string, patch: Partial<Resolution>) => void
   onUpgrade: () => void
   onSignIn: () => void
@@ -65,39 +63,44 @@ export function DetailPanel(props: DetailPanelProps) {
       aria-label={t('detail.aria')}
       className="w-full shrink-0 scroll-mt-6 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:w-[24rem] lg:overflow-y-auto lg:rounded-3xl scrollbar-subtle xl:w-[28rem]"
     >
-      <AnimatePresence>
-        {expanded && resolution && pastel && (
-          <motion.div
-            key="detail-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/20 p-4 backdrop-blur-md sm:p-8"
-            onClick={() => setExpanded(false)}
-          >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label={t('detail.aria')}
-              initial={{ opacity: 0, scale: 0.97, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 8 }}
-              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="scrollbar-subtle flex max-h-full w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-2xl sm:p-8"
-            >
-              <PanelContent
-                {...props}
-                resolution={resolution}
-                pastel={pastel}
-                expanded
-                onToggleExpanded={toggleExpanded}
-              />
-            </motion.div>
-          </motion.div>
+      {/* Portalled: the sticky column would otherwise trap the overlay under the rest of the page. */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {expanded && resolution && pastel && (
+              <motion.div
+                key="detail-overlay"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                className="fixed inset-0 z-40 flex items-center justify-center bg-neutral-900/20 p-4 backdrop-blur-md sm:p-8"
+                onClick={() => setExpanded(false)}
+              >
+                <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={t('detail.aria')}
+                  initial={{ opacity: 0, scale: 0.97, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.97, y: 8 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="scrollbar-subtle flex max-h-full w-full max-w-6xl flex-col gap-4 overflow-y-auto rounded-3xl lg:h-full lg:overflow-hidden border border-neutral-200/80 bg-white p-6 shadow-2xl sm:p-8"
+                >
+                  <PanelContent
+                    {...props}
+                    resolution={resolution}
+                    pastel={pastel}
+                    expanded
+                    onToggleExpanded={toggleExpanded}
+                  />
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
       <AnimatePresence mode="wait">
         {expanded ? (
           <motion.p
@@ -153,8 +156,6 @@ function PanelContent({
   resolution,
   pastel,
   signedIn,
-  chatMessages,
-  onChatChange,
   onUpdate,
   onUpgrade,
   onSignIn,
@@ -204,6 +205,12 @@ function PanelContent({
         </div>
       </div>
 
+      <div
+        className={cn(
+          'flex flex-col gap-4',
+          expanded && 'lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-6',
+        )}
+      >
       {resolution.level !== 4 && (
         <section
           data-tour="goals"
@@ -230,7 +237,11 @@ function PanelContent({
         </section>
       )}
 
-      <section data-tour="guide" aria-labelledby="guide-heading" className="flex flex-col gap-2">
+      <section
+        data-tour="guide"
+        aria-labelledby="guide-heading"
+        className={cn('flex flex-col gap-2', expanded && 'lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:min-h-0')}
+      >
         <h3 id="guide-heading" className={sectionTitle}>
           <Sparkles className="size-3.5" aria-hidden />
           {t('guide.name')}
@@ -239,8 +250,7 @@ function PanelContent({
           resolution={resolution}
           pastel={pastel}
           isAuthenticated={signedIn}
-          chatMessages={chatMessages}
-          onChatChange={onChatChange}
+          fill={expanded}
           onAddStep={(step) => {
             const goals = appendStep(resolution.goals, step)
             if (goals === null) return false
@@ -251,7 +261,12 @@ function PanelContent({
         />
       </section>
 
-      <div className="border-t border-neutral-100 pt-1">
+      <div
+        className={cn(
+          'border-t border-neutral-100 pt-1',
+          expanded && 'scrollbar-subtle lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto',
+        )}
+      >
         <button
           type="button"
           aria-expanded={settingsOpen}
@@ -276,6 +291,7 @@ function PanelContent({
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
       </div>
     </>
   )

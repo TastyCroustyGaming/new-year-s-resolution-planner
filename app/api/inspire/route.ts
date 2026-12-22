@@ -1,14 +1,13 @@
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
+import { LANG_CODES, LANGUAGE_NAMES } from '@/lib/languages'
 import { guideModel } from '@/lib/ai'
 
 export const maxDuration = 30
 
-const LANGUAGE_NAMES = { fr: 'French', en: 'English', de: 'German' } as const
-
 const inputSchema = z.object({
   existing: z.array(z.string().max(200)).max(50),
-  lang: z.enum(['fr', 'en', 'de']).default('fr'),
+  lang: z.enum(LANG_CODES).default('fr'),
 })
 
 export async function POST(req: Request) {
