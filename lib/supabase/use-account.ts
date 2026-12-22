@@ -9,6 +9,7 @@ import { createClient } from './client'
 import {
   GUEST_PROFILE,
   capsuleFields,
+  capsuleTexts,
   profileFields,
   resolutionFields,
   stashPending,
@@ -67,6 +68,7 @@ export function useAccount(onSynced: (data: AccountData) => void) {
   const onSyncedRef = useRef(onSynced)
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const creatingGuest = useRef(false)
+  const guestRequest = useRef<Promise<string | null> | null>(null)
   const hasAccount = useRef(false)
   const captchaPausedUntil = useRef(0)
   // Writes run one after the other, so a row is always inserted before it is updated or deleted.
@@ -144,7 +146,7 @@ export function useAccount(onSynced: (data: AccountData) => void) {
   }, [])
 
   // Returns the current user id, creating a guest account on the first thing worth saving.
-  const ensureUser = useCallback(async () => {
+  const createUser = useCallback(async () => {
     if (userId.current) return userId.current
     const supabase = createClient()
     const { data: current } = await supabase.auth.getSession()
@@ -165,6 +167,14 @@ export function useAccount(onSynced: (data: AccountData) => void) {
       creatingGuest.current = false
     }
   }, [])
+
+  // Saving and the AI can both ask at once: one verification, one guest account.
+  const ensureUser = useCallback(() => {
+    guestRequest.current ??= createUser().finally(() => {
+      guestRequest.current = null
+    })
+    return guestRequest.current
+  }, [createUser])
 
   const enqueue = useCallback((action: string, run: () => PromiseLike<unknown>) => {
     queue.current = queue.current.then(run).catch(logError(action))
@@ -211,7 +221,10 @@ export function useAccount(onSynced: (data: AccountData) => void) {
     if (userId.current) await queue.current
     const { data } = await supabase.auth.getSession()
     const guest = data.session?.user.is_anonymous ? data.session.user : null
-    stashPending({ ...pending, guestId: guest?.id })
+    // Sealed letters are not in memory: fetch them so that another account receives them too.
+    const texts = guest ? await capsuleTexts(supabase, guest.id, true).catch(() => new Map<string, string>()) : null
+    const capsules = pending.capsules.map((c) => ({ ...c, text: c.text || texts?.get(c.id) || '' }))
+    stashPending({ resolutions: pending.resolutions, capsules, guestId: guest?.id })
     // Linking keeps the guest's user id, and so everything already saved under it.
     let { error } = guest
       ? await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo: authRedirectUrl() } })
@@ -277,6 +290,31 @@ export function useAccount(onSynced: (data: AccountData) => void) {
         backup()
         enqueue('future note insert', flush)
       },
+      removeCapsule(id: string) {
+        unsaved.current.capsules.delete(id)
+        backup()
+        enqueue('future note delete', async () => {
+          if (!userId.current) return
+          const { error } = await createClient().from('future_notes').delete().eq('id', id)
+          if (error) throw error
+        })
+      },
+      deleteAll() {
+        timers.current.forEach(clearTimeout)
+        timers.current.clear()
+        unsaved.current.resolutions.clear()
+        unsaved.current.capsules.clear()
+        backup()
+        enqueue('delete everything', async () => {
+          const id = userId.current
+          if (!id) return
+          const supabase = createClient()
+          for (const table of ['resolutions', 'future_notes']) {
+            const { error } = await supabase.from(table).delete().eq('user_id', id)
+            if (error) throw error
+          }
+        })
+      },
     }),
     [debounce, enqueue, flush, backup],
   )
@@ -286,7 +324,7 @@ export function useAccount(onSynced: (data: AccountData) => void) {
       setProfile((prev) => ({ ...prev, ...patch }))
       const id = userId.current
       if (!id) return
-      debounce('profile', () => {
+      debounce(`profile-${Object.keys(patch).join()}`, () => {
         createClient()
           .from('profiles')
           .update(profileFields(patch))
@@ -297,7 +335,79 @@ export function useAccount(onSynced: (data: AccountData) => void) {
     [debounce],
   )
 
+  // The AI needs an account, even a guest one, to count requests.
+  const ensureSession = useCallback(async () => {
+    const id = await ensureUser().catch((error) => {
+      logError('guest session')(error)
+      return null
+    })
+    // Whatever could not be saved earlier goes into the account now.
+    const { resolutions, capsules } = unsaved.current
+    if (id && (resolutions.size || capsules.size)) enqueue('pending save', flush)
+    return id !== null
+  }, [ensureUser, enqueue, flush])
+
+  const recordAiConsent = useCallback((granted: boolean) => {
+    enqueue('consent record', async () => {
+      if (!userId.current) return
+      let update = createClient()
+        .from('profiles')
+        .update({ ai_consent_at: granted ? new Date().toISOString() : null })
+        .eq('id', userId.current)
+      // The date of the first agreement is the one to keep.
+      if (granted) update = update.is('ai_consent_at', null)
+      const { error } = await update
+      if (error) throw error
+    })
+  }, [enqueue])
+
+  // Everything stored about the signed-in person, sealed letters included.
+  const exportData = useCallback(async () => {
+    const id = userId.current
+    if (!id) return null
+    await queue.current
+    const supabase = createClient()
+    const [profile, resolutions, capsules, usage] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', id),
+      supabase.from('resolutions').select('*').eq('user_id', id),
+      supabase.from('future_notes').select('*').eq('user_id', id),
+      supabase.from('ai_usage').select('*').eq('user_id', id),
+    ])
+    const failed = profile.error ?? resolutions.error ?? capsules.error ?? usage.error
+    if (failed) throw failed
+    return { profile: profile.data, resolutions: resolutions.data, capsules: capsules.data, aiUsage: usage.data }
+  }, [])
+
+  const deleteAccount = useCallback(async () => {
+    timers.current.forEach(clearTimeout)
+    timers.current.clear()
+    await queue.current
+    const supabase = createClient()
+    if (userId.current) {
+      const { error } = await supabase.rpc('delete_own_account')
+      if (error) throw error
+    }
+    unsaved.current.resolutions.clear()
+    unsaved.current.capsules.clear()
+    backup()
+    localStorage.removeItem('vizion:pending-sync')
+    // The user no longer exists, so only the local session has to be dropped.
+    await supabase.auth.signOut({ scope: 'local' })
+  }, [backup])
+
   const signedIn = user !== null && !user.is_anonymous
 
-  return { signedIn, profile, signInWithGoogle, signOut, updateProfile, remote }
+  return {
+    signedIn,
+    // A guest who linked Google keeps a profile row without an e-mail address: the account has it.
+    profile: signedIn && !profile.email ? { ...profile, email: user.email ?? null } : profile,
+    signInWithGoogle,
+    signOut,
+    updateProfile,
+    remote,
+    ensureSession,
+    recordAiConsent,
+    exportData,
+    deleteAccount,
+  }
 }

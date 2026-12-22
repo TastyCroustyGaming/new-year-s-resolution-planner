@@ -1,7 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
-import type { UIMessage } from 'ai'
+import { useCallback, useEffect, useState } from 'react'
 import { CircleHelp, Crown, LogIn, LogOut, UserRound } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { effectivePastel, endDate, type Capsule, type Plan, type Resolution } from '@/lib/resolutions'
@@ -12,12 +11,12 @@ import { CanvasView } from './canvas-view'
 import { LayoutSwitcher, type BoardLayout } from './layout-switcher'
 import { DetailPanel } from './detail-panel'
 import { AuthModal, type AuthMode } from './auth-modal'
-import { BilanView, SettingsView, type EmailSettings } from './secondary-views'
+import { BilanView, SettingsView } from './secondary-views'
 import { CapsuleView } from './capsule-view'
 import { AddMenu } from './add-menu'
 import { CompletionOverlay } from './completion-overlay'
 import { EditableText } from './editable-text'
-import { chatOf, useCoachStore } from '@/lib/coach-store'
+import { chatOf, updateChat, useCoachStore } from '@/lib/coach-store'
 import { LanguageSwitcher } from '../language-switcher'
 import { ThemeToggle } from '../theme-toggle'
 import { backgroundStyle, type BackgroundChoice } from './backgrounds'
@@ -28,12 +27,18 @@ type DashboardProps = {
   capsules: Capsule[]
   signedIn: boolean
   profile: Profile
+  /** Just arrived from the writing screen. */
+  focusGuide: boolean
   onProfileChange: (patch: Partial<Profile>) => void
   onGoogleSignIn: () => Promise<boolean>
   onSignOut: () => void
+  onExport: () => Promise<object | null>
+  onDeleteAccount: () => Promise<void>
   onUpdate: (id: string, patch: Partial<Resolution>) => void
   onAdd: (resolution: Resolution) => void
+  onRemove: (id: string) => void
   onAddCapsule: (capsule: Capsule) => void
+  onRemoveCapsule: (id: string) => void
   onHome: () => void
   onRestart: () => void
   tourOpen: boolean
@@ -46,12 +51,17 @@ export function Dashboard({
   capsules,
   signedIn,
   profile,
+  focusGuide,
   onProfileChange,
   onGoogleSignIn,
   onSignOut,
+  onExport,
+  onDeleteAccount,
   onUpdate,
   onAdd,
+  onRemove,
   onAddCapsule,
+  onRemoveCapsule,
   onHome,
   onRestart,
   tourOpen,
@@ -61,12 +71,13 @@ export function Dashboard({
   const { t } = useI18n()
   const [view, setView] = useState<DashboardView>('resolutions')
   const [layout, setLayout] = useState<BoardLayout>('list')
-  const [selectedId, setSelectedId] = useState<string | null>(resolutions[0]?.id ?? null)
+  // The most important one first: its first advice is what shows the value of the app.
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () => [...resolutions].sort((a, b) => (a.level ?? 2) - (b.level ?? 2))[0]?.id ?? null,
+  )
   const [authMode, setAuthMode] = useState<AuthMode | null>(null)
-  const [background, setBackground] = useState<BackgroundChoice>({ kind: 'plain' })
-  const [emailSettings, setEmailSettings] = useState<EmailSettings>({ enabled: false, email: '', day: 6, time: '09:00' })
+  const [background, setBackground] = useState<BackgroundChoice>(storedBackground)
   const [debriefId, setDebriefId] = useState<string | null>(null)
-  const chats = useRef(new Map<string, UIMessage[]>())
   const coachStore = useCoachStore()
   const premium = profile.isPremium
   const plan: Plan = premium ? 'premium' : 'free'
@@ -82,12 +93,13 @@ export function Dashboard({
   })
   const overlayResolution = resolutions.find((r) => r.id === debriefId) ?? ended ?? null
 
-  const saveChat = useCallback((key: string, messages: UIMessage[]) => {
-    chats.current.set(key, messages)
-  }, [])
+  const debriefKey = overlayResolution ? `${overlayResolution.id}-debrief` : null
   const onDebriefChange = useCallback(
-    (m: UIMessage[]) => overlayResolution && saveChat(`${overlayResolution.id}-debrief`, m),
-    [overlayResolution, saveChat],
+    (messages: ReturnType<typeof chatOf>['messages']) => {
+      // Kept once answered: a failed first request is sent again next time.
+      if (debriefKey && messages.some((m) => m.role === 'assistant')) updateChat(debriefKey, () => ({ messages }))
+    },
+    [debriefKey],
   )
 
   const closeOverlay = useCallback(
@@ -102,7 +114,7 @@ export function Dashboard({
   const firstResolutionId = resolutions[0]?.id ?? null
   const prepareTour = useCallback(
     (id: TourStepId) => {
-      setView(id === 'reminders' ? 'settings' : 'resolutions')
+      setView('resolutions')
       if (id === 'goals' || id === 'guide') {
         setLayout('list')
         setSelectedId((current) => current ?? firstResolutionId)
@@ -117,6 +129,23 @@ export function Dashboard({
   const closeAuth = useCallback(() => setAuthMode(null), [])
   const openUpgrade = useCallback(() => setAuthMode('premium'), [])
   const openSignIn = useCallback(() => setAuthMode('signin'), [])
+
+  // On a narrow screen the guide is below the list: bring it up once.
+  useEffect(() => {
+    if (!focusGuide || window.matchMedia('(min-width: 1024px)').matches) return
+    const timer = setTimeout(
+      () => document.getElementById('detail-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      600,
+    )
+    return () => clearTimeout(timer)
+  }, [focusGuide])
+
+  function changeBackground(choice: BackgroundChoice) {
+    setBackground(choice)
+    try {
+      localStorage.setItem(BACKGROUND_KEY, choice.kind)
+    } catch {}
+  }
 
   function select(id: string) {
     setSelectedId(id)
@@ -222,6 +251,7 @@ export function Dashboard({
                 capsules={capsules}
                 subscribed={premium}
                 onAdd={onAddCapsule}
+                onRemove={onRemoveCapsule}
                 onSubscribe={openUpgrade}
               />
             )}
@@ -229,13 +259,14 @@ export function Dashboard({
             {view === 'settings' && (
               <SettingsView
                 background={background}
-                onBackground={setBackground}
+                onBackground={changeBackground}
                 colorRules={colorRules}
                 onColorRule={(level, pastel) => onProfileChange({ colorRules: { ...colorRules, [level]: pastel } })}
-                emailSettings={emailSettings}
-                onEmailSettings={setEmailSettings}
                 onRestart={onRestart}
                 onReplayTour={onTourOpen}
+                onExport={onExport}
+                onDeleteAccount={onDeleteAccount}
+                resolutions={resolutions}
               />
             )}
           </main>
@@ -250,6 +281,7 @@ export function Dashboard({
               onUpgrade={openUpgrade}
               onSignIn={openSignIn}
               onDebrief={setDebriefId}
+              onRemove={onRemove}
             />
           )}
         </div>
@@ -260,23 +292,43 @@ export function Dashboard({
       <CompletionOverlay
         resolution={overlayResolution}
         pastel={overlayResolution ? effectivePastel(overlayResolution, colorRules) : null}
+        signedIn={signedIn}
         subscribed={premium}
+        paused={authMode !== null}
         guideMessageCount={
           overlayResolution
             ? chatOf(coachStore, overlayResolution.id).messages.filter((m) => m.role === 'user').length
             : 0
         }
-        debriefMessages={overlayResolution ? (chats.current.get(`${overlayResolution.id}-debrief`) ?? []) : []}
+        debriefMessages={debriefKey ? chatOf(coachStore, debriefKey).messages : []}
         onDebriefChange={onDebriefChange}
         onClose={closeOverlay}
         onSubscribe={openUpgrade}
+        onSignIn={openSignIn}
       />
 
-      <AuthModal mode={authMode} signedIn={signedIn} onClose={closeAuth} onGoogle={onGoogleSignIn} />
+      <AuthModal
+        mode={authMode}
+        signedIn={signedIn}
+        profile={profile}
+        onProfileChange={onProfileChange}
+        onClose={closeAuth}
+        onGoogle={onGoogleSignIn}
+      />
 
       {tourOpen && <DashboardTour onPrepare={prepareTour} onClose={finishTour} />}
     </div>
   )
+}
+
+const BACKGROUND_KEY = 'vizion:background'
+
+function storedBackground(): BackgroundChoice {
+  try {
+    const kind = localStorage.getItem(BACKGROUND_KEY)
+    if (kind === 'paper' || kind === 'dawn') return { kind }
+  } catch {}
+  return { kind: 'plain' }
 }
 
 function AccountButton({

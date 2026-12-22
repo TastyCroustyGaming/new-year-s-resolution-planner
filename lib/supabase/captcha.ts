@@ -4,9 +4,9 @@ const TIMEOUT = 5 * 60_000
 const MAX_ATTEMPTS = 3
 
 const COPY: Record<string, [title: string, later: string]> = {
-  fr: ['Une petite vérification pour enregistrer tes résolutions.', 'Plus tard'],
+  fr: ['Une petite vérification pour enregistrer vos résolutions.', 'Plus tard'],
   en: ['A quick check to save your resolutions.', 'Later'],
-  de: ['Eine kurze Prüfung, um deine Vorsätze zu speichern.', 'Später'],
+  de: ['Eine kurze Prüfung, um Ihre Vorsätze zu speichern.', 'Später'],
   it: ['Una breve verifica per salvare i tuoi propositi.', 'Più tardi'],
   es: ['Una breve comprobación para guardar tus propósitos.', 'Más tarde'],
 }

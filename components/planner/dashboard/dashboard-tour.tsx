@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
-import { BellRing, LayoutList, Sparkles, Target, X } from 'lucide-react'
+import { LayoutList, Sparkles, Target, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
 import { TourGoalDemo } from './tour-goal-demo'
 
-export type TourStepId = 'views' | 'goals' | 'guide' | 'reminders'
+export type TourStepId = 'views' | 'goals' | 'guide'
 
 type TourStep = {
   id: TourStepId
@@ -44,13 +44,6 @@ const STEPS: TourStep[] = [
     title: 'tour.guide.title',
     body: 'tour.guide.body',
     tip: 'tour.guide.tip',
-  },
-  {
-    id: 'reminders',
-    targets: ['[data-tour="reminders"]'],
-    icon: BellRing,
-    title: 'tour.reminders.title',
-    body: 'tour.reminders.body',
   },
 ]
 

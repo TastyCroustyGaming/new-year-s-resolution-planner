@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { BellRing, ChevronDown, Flag, Maximize2, Minimize2, Minus, Plus, Sparkles, Target } from 'lucide-react'
+import { ChevronDown, Flag, Maximize2, Minimize2, Minus, Plus, Sparkles, Target, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
 import {
@@ -17,6 +17,7 @@ import {
   type Resolution,
 } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
+import { ConfirmButton } from '../confirm-button'
 import { CompleteToggle } from './resolution-card'
 import { EditableText } from './editable-text'
 import { ColorSwatches } from './color-swatches'
@@ -33,6 +34,7 @@ type DetailPanelProps = {
   onUpgrade: () => void
   onSignIn: () => void
   onDebrief: (id: string) => void
+  onRemove: (id: string) => void
 }
 
 export function DetailPanel(props: DetailPanelProps) {
@@ -160,6 +162,7 @@ function PanelContent({
   onUpgrade,
   onSignIn,
   onDebrief,
+  onRemove,
   expanded,
   onToggleExpanded,
 }: DetailPanelProps & {
@@ -258,6 +261,7 @@ function PanelContent({
             return true
           }}
           onSignIn={onSignIn}
+          onUpgrade={onUpgrade}
         />
       </section>
 
@@ -287,7 +291,13 @@ function PanelContent({
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               className="overflow-hidden"
             >
-              <SettingsContent resolution={resolution} pastel={pastel} patch={patch} onDebrief={() => onDebrief(id)} />
+              <SettingsContent
+                resolution={resolution}
+                pastel={pastel}
+                patch={patch}
+                onDebrief={() => onDebrief(id)}
+                onRemove={() => onRemove(id)}
+              />
             </motion.div>
           )}
         </AnimatePresence>
@@ -302,11 +312,13 @@ function SettingsContent({
   pastel,
   patch,
   onDebrief,
+  onRemove,
 }: {
   resolution: Resolution
   pastel: Pastel
   patch: (p: Partial<Resolution>) => void
   onDebrief: () => void
+  onRemove: () => void
 }) {
   const { t, formatDate } = useI18n()
   const { id, checkIns, completed } = resolution
@@ -411,13 +423,6 @@ function SettingsContent({
                 {t('detail.undo')}
               </GhostButton>
             )}
-            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-neutral-50 px-3 py-2.5 text-sm text-neutral-700">
-              <span className="flex items-center gap-2">
-                <BellRing className="size-3.5 text-neutral-400" aria-hidden />
-                {t('detail.reminders')}
-              </span>
-              <Switch checked={resolution.emailReminders} onChange={(emailReminders) => patch({ emailReminders })} />
-            </label>
           </div>
         </>
       )}
@@ -432,7 +437,7 @@ function SettingsContent({
           onChange={(e) => patch({ notes: e.target.value })}
           rows={3}
           placeholder={t('detail.notesPh')}
-          className="resize-none rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 text-sm text-neutral-800 transition-all duration-300 ease-in-out placeholder:text-neutral-300 focus:border-neutral-400 focus:bg-white focus:outline-none"
+          className="resize-none rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 text-sm text-neutral-800 transition-all duration-300 ease-in-out placeholder:text-neutral-400 focus:border-neutral-400 focus:bg-white focus:outline-none"
         />
       </div>
 
@@ -442,6 +447,13 @@ function SettingsContent({
           {t('detail.debrief')}
         </GhostButton>
       )}
+
+      <ConfirmButton
+        label={t('delete.resolution')}
+        onConfirm={onRemove}
+        icon={<Trash2 className="size-3.5" aria-hidden />}
+        className="-ml-3 self-start"
+      />
     </div>
   )
 }

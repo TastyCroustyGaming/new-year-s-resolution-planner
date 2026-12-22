@@ -6,6 +6,9 @@ import { ListTodo, Loader2, Plus, Sparkles, Target, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
 import { createResolution, LEVELS, type OnboardingLevel, type Resolution } from '@/lib/resolutions'
+import { setAiConsent, useAiConsent } from '@/lib/ai-consent'
+import { useAiSession } from '@/lib/ai-session'
+import { AiConsentCard } from '../ai-consent-card'
 import { GhostButton } from '../ghost-button'
 
 type Kind = 'resolution' | 'task'
@@ -101,6 +104,9 @@ function AddModal({
   const [inspiring, setInspiring] = useState(false)
   const [inspireError, setInspireError] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const consent = useAiConsent()
+  const ensureSession = useAiSession()
+  const [asking, setAsking] = useState(false)
   const isTask = kind === 'task'
 
   useEffect(() => {
@@ -114,6 +120,7 @@ function AddModal({
     setInspiring(true)
     setInspireError(false)
     try {
+      if (!(await ensureSession())) throw new Error()
       const res = await fetch('/api/inspire', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -198,13 +205,22 @@ function AddModal({
               <GhostButton
                 variant="outline"
                 size="sm"
-                onClick={inspire}
+                onClick={() => (consent ? inspire() : setAsking(true))}
                 disabled={inspiring}
                 className="self-start border-neutral-200"
               >
                 {inspiring ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}
                 {inspiring ? t('add.inspiring') : t('add.inspire')}
               </GhostButton>
+              {asking && !consent && (
+                <AiConsentCard
+                  onAccept={() => {
+                    setAiConsent(true)
+                    setAsking(false)
+                    inspire()
+                  }}
+                />
+              )}
               {inspireError && <p className="text-xs text-red-600">{t('add.inspireError')}</p>}
               {ideas.length > 0 && (
                 <ul className="flex flex-col gap-1.5" aria-label={t('add.ideas')}>

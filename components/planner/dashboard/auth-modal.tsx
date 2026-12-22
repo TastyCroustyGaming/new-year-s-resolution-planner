@@ -4,13 +4,17 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, Loader2, X } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
+import type { Profile } from '@/lib/supabase/sync'
 import { GhostButton } from '../ghost-button'
+import { LegalLinks } from '../legal-links'
 
 export type AuthMode = 'premium' | 'signin'
 
 type AuthModalProps = {
   mode: AuthMode | null
   signedIn: boolean
+  profile: Profile
+  onProfileChange: (patch: Partial<Profile>) => void
   onClose: () => void
   onGoogle: () => Promise<boolean>
 }
@@ -26,7 +30,7 @@ function GoogleMark() {
   )
 }
 
-export function AuthModal({ mode, signedIn, onClose, onGoogle }: AuthModalProps) {
+export function AuthModal({ mode, signedIn, profile, onProfileChange, onClose, onGoogle }: AuthModalProps) {
   const { t } = useI18n()
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -104,6 +108,7 @@ export function AuthModal({ mode, signedIn, onClose, onGoogle }: AuthModalProps)
                     </li>
                   ))}
                 </ul>
+                <p className="mt-5 text-sm font-medium text-neutral-900">{t('premium.notYet')}</p>
               </>
             ) : (
               <>
@@ -115,15 +120,40 @@ export function AuthModal({ mode, signedIn, onClose, onGoogle }: AuthModalProps)
               </>
             )}
 
-            {signedIn ? (
+            {signedIn && mode === 'premium' ? (
               <>
-                <p className="mt-8 rounded-2xl bg-neutral-50 p-4 text-sm leading-relaxed text-neutral-600">
-                  {t('auth.premium.soon')}
+                <p role="status" className="mt-3 rounded-2xl bg-neutral-50 p-4 text-sm leading-relaxed text-neutral-600">
+                  {t(profile.premiumInterest ? 'premium.noted' : 'premium.notifyHint', { email: profile.email ?? '' })}
                 </p>
-                <GhostButton ref={actionRef} variant="fill" size="md" onClick={onClose} className="mt-4 w-full">
-                  {t('common.close')}
-                </GhostButton>
+                {profile.premiumInterest ? (
+                  <>
+                    <GhostButton ref={actionRef} variant="fill" size="md" onClick={onClose} className="mt-4 w-full">
+                      {t('common.close')}
+                    </GhostButton>
+                    <button
+                      type="button"
+                      onClick={() => onProfileChange({ premiumInterest: false })}
+                      className="mx-auto mt-3 block text-xs text-neutral-500 underline-offset-4 hover:underline"
+                    >
+                      {t('premium.withdraw')}
+                    </button>
+                  </>
+                ) : (
+                  <GhostButton
+                    ref={actionRef}
+                    variant="fill"
+                    size="md"
+                    onClick={() => onProfileChange({ premiumInterest: true })}
+                    className="mt-4 w-full"
+                  >
+                    {t('premium.notify')}
+                  </GhostButton>
+                )}
               </>
+            ) : signedIn ? (
+              <GhostButton ref={actionRef} variant="fill" size="md" onClick={onClose} className="mt-8 w-full">
+                {t('common.close')}
+              </GhostButton>
             ) : (
               <>
                 <GhostButton
@@ -143,6 +173,7 @@ export function AuthModal({ mode, signedIn, onClose, onGoogle }: AuthModalProps)
                 </p>
               </>
             )}
+            <LegalLinks className="mt-5" />
           </motion.div>
         </motion.div>
       )}

@@ -6,6 +6,8 @@
 
 @theme {
   --color-canvas: #f9fafb;
+  /* Darker than Tailwind's default: secondary text stays readable on white. */
+  --color-neutral-400: #737373;
   --color-card-ink: #18181b;
   --color-sage: #e3efe8;
   --color-sage-ink: var(--color-card-ink);
@@ -230,7 +232,7 @@
   --color-amber-ink: #18181b;
 }
 
-.dark [style*='paper.png'] {
+.dark [style*='paper.webp'] {
   background-color: #34343a;
   background-blend-mode: multiply;
 }

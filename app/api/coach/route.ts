@@ -1,8 +1,8 @@
 import { ApiError, GoogleGenAI, Type, type Content, type FunctionDeclaration } from '@google/genai'
 import { z } from 'zod'
 import { LANG_CODES, LANGUAGE_NAMES } from '@/lib/languages'
-import { createClient } from '@/lib/supabase/server'
-import { checkRateLimit, clientIp, type RateLimit } from '@/lib/rate-limit'
+import { guardAi } from '@/lib/ai-guard'
+import { ADDRESS_RULE, SAFETY_RULES } from '@/lib/ai-safety'
 
 export const maxDuration = 30
 
@@ -11,26 +11,12 @@ const HISTORY_LIMIT = 8
 const MAX_BODY_BYTES = 48_000
 const MAX_OUTPUT_TOKENS = 1024
 
-const USER_LIMITS: RateLimit[] = [
-  { limit: 10, windowMs: 60_000 },
-  { limit: 200, windowMs: 24 * 60 * 60_000 },
-]
-const VISITOR_LIMITS: RateLimit[] = [
-  { limit: 5, windowMs: 60_000 },
-  { limit: 30, windowMs: 24 * 60 * 60_000 },
-]
-// Per-instance ceiling across all callers, so rotating IPs cannot multiply the paid Gemini spend.
-const GLOBAL_LIMITS: RateLimit[] = [
-  { limit: 120, windowMs: 60_000 },
-  { limit: 5000, windowMs: 24 * 60 * 60_000 },
-]
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY_GEMINI })
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? process.env.API_KEY_GEMINI })
-
-const RATE_LIMIT_MESSAGES = {
-  fr: 'Le coach réfléchit à plein régime, réessaie dans quelques secondes.',
+const BUSY_MESSAGES = {
+  fr: 'Le coach réfléchit à plein régime, réessayez dans quelques secondes.',
   en: 'The coach is thinking at full speed, try again in a few seconds.',
-  de: 'Der Coach denkt auf Hochtouren, versuch es in ein paar Sekunden noch einmal.',
+  de: 'Der Coach denkt auf Hochtouren, versuchen Sie es in ein paar Sekunden noch einmal.',
   it: 'Il coach sta pensando a pieno regime, riprova tra qualche secondo.',
   es: 'El coach está pensando a toda máquina, inténtalo de nuevo en unos segundos.',
 } as const
@@ -41,7 +27,7 @@ const PERSONAS = {
   bienveillant:
     'Personality: KIND. Encouraging and warm. Defuse failures without judgment, celebrate small wins, and lower the difficulty when the user struggles.',
   sans_pitie:
-    'Personality: NO MERCY. Bluntly call out vague or unrealistic goals with honesty and a dry sense of humor. Tough love, never insulting.',
+    'Personality: NO MERCY. Bluntly call out vague or unrealistic goals and excuses with honesty and a dry sense of humor. Tough love about the plan, never insulting, never about the person.',
 } as const
 
 const requestSchema = z.object({
@@ -94,29 +80,11 @@ function splitSuggestions(raw: string) {
   return { text: text.trim(), suggestions }
 }
 
-async function currentUserId() {
-  try {
-    const supabase = await createClient()
-    const { data } = await supabase.auth.getUser()
-    // Guest accounts get the visitor limits.
-    return data.user && !data.user.is_anonymous ? data.user.id : null
-  } catch {
-    return null
-  }
-}
-
 export async function POST(req: Request) {
   const declaredLength = Number(req.headers.get('content-length') ?? 0)
   if (declaredLength > MAX_BODY_BYTES) {
     return Response.json({ error: 'Request too large' }, { status: 413 })
   }
-
-  const userId = await currentUserId()
-  const clientVerdict = userId
-    ? checkRateLimit(`coach:user:${userId}`, USER_LIMITS)
-    : checkRateLimit(`coach:ip:${clientIp(req)}`, VISITOR_LIMITS)
-  // Checked only after the caller's own limit passes, so a blocked abuser cannot drain the shared budget.
-  const verdict = clientVerdict.ok ? checkRateLimit('coach:global', GLOBAL_LIMITS) : clientVerdict
 
   const raw = await req.text().catch(() => '')
   if (raw.length > MAX_BODY_BYTES) {
@@ -132,15 +100,19 @@ export async function POST(req: Request) {
   }
   const { persona, lang, messages, resolution: r, opening } = parsed.data
 
-  if (!verdict.ok) {
-    return Response.json(
-      { error: RATE_LIMIT_MESSAGES[lang], rateLimited: true },
-      { status: 429, headers: { 'Retry-After': String(verdict.retryAfterSeconds) } },
-    )
+  const history = messages.slice(-HISTORY_LIMIT)
+  while (history.length && history[0].role !== 'user') history.shift()
+  if (!history.length) {
+    return Response.json({ error: 'Invalid request' }, { status: 400 })
   }
 
-  const systemInstruction = `You are Vizion, an AI coach for New Year's resolutions. Always reply in ${LANGUAGE_NAMES[lang]}.
+  const guard = await guardAi(req, 'message', lang)
+  if (!guard.ok) return guard.response
+
+  const systemInstruction = `You are Vizion, an AI coach for New Year's resolutions. Always reply in ${LANGUAGE_NAMES[lang]}. ${ADDRESS_RULE}
 ${PERSONAS[persona]}
+
+${SAFETY_RULES}
 
 Strict rules:
 - Ultra-concise: 3 to 4 sentences maximum, or 3 short bullet points. It must read well on a phone screen. No headings, no bold, no long lists.
@@ -160,15 +132,10 @@ Live context of the active resolution:
 - Existing steps: ${r.etapes_existantes.length ? r.etapes_existantes.map((s) => `"${s}"`).join(', ') : 'none yet'}
 - User notes: ${r.notes || 'none'}${opening ? `\n\nYou opened the conversation with this message, which the user has read:\n${opening}` : ''}`
 
-  const history = messages.slice(-HISTORY_LIMIT)
-  while (history.length && history[0].role !== 'user') history.shift()
   const contents: Content[] = history.map((m) => ({
     role: m.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: m.text }],
   }))
-  if (!contents.length) {
-    return Response.json({ error: 'Invalid request' }, { status: 400 })
-  }
 
   try {
     const response = await ai.models.generateContent({
@@ -219,10 +186,10 @@ Live context of the active resolution:
     if (!text && !steps.length) {
       return Response.json({ error: 'Empty reply' }, { status: 502 })
     }
-    return Response.json({ text, steps, suggestions })
+    return Response.json({ text, steps, suggestions, quota: { tier: guard.tier, remaining: guard.remaining } })
   } catch (error) {
     if (error instanceof ApiError && error.status === 429) {
-      return Response.json({ error: RATE_LIMIT_MESSAGES[lang], rateLimited: true }, { status: 429 })
+      return Response.json({ error: BUSY_MESSAGES[lang], rateLimited: true }, { status: 429 })
     }
     console.error('[coach] Gemini request failed', error)
     return Response.json({ error: 'Coach unavailable' }, { status: 502 })

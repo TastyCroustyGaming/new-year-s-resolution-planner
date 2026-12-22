@@ -2,10 +2,11 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Lock, MailOpen, Send } from 'lucide-react'
+import { Lock, MailOpen, Send, Trash2 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
-import type { Capsule } from '@/lib/resolutions'
+import { defaultUnlockDate, type Capsule } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
+import { ConfirmButton } from '../confirm-button'
 import { SubscriberBadge } from './guide-chat'
 import { formatRemaining, useNow } from './cooldown'
 
@@ -13,14 +14,8 @@ type CapsuleViewProps = {
   capsules: Capsule[]
   subscribed: boolean
   onAdd: (capsule: Capsule) => void
+  onRemove: (id: string) => void
   onSubscribe: () => void
-}
-
-export function defaultUnlockDate() {
-  const d = new Date()
-  d.setFullYear(d.getFullYear() + 1, 0, 1)
-  d.setHours(0, 0, 0, 0)
-  return d.getTime()
 }
 
 function toInputDate(ms: number) {
@@ -28,7 +23,7 @@ function toInputDate(ms: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export function CapsuleView({ capsules, subscribed, onAdd, onSubscribe }: CapsuleViewProps) {
+export function CapsuleView({ capsules, subscribed, onAdd, onRemove, onSubscribe }: CapsuleViewProps) {
   const { t, formatDate } = useI18n()
   const now = useNow(60_000)
   const [text, setText] = useState('')
@@ -70,7 +65,7 @@ export function CapsuleView({ capsules, subscribed, onAdd, onSubscribe }: Capsul
           rows={4}
           maxLength={2000}
           placeholder={t('cap.ph')}
-          className="resize-none bg-transparent font-serif text-xl leading-relaxed text-neutral-900 placeholder:text-neutral-300 focus:outline-none"
+          className="resize-none bg-transparent font-serif text-xl leading-relaxed text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
         />
         <div className="flex flex-col gap-3 border-t border-neutral-100 pt-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1.5">
@@ -123,19 +118,23 @@ export function CapsuleView({ capsules, subscribed, onAdd, onSubscribe }: Capsul
                     {t(locked ? 'cap.opens' : 'cap.opened', { date: formatDate(c.unlockAt) })}
                   </p>
                   {locked ? (
-                    <>
-                      <p aria-hidden className="line-clamp-3 select-none font-serif text-lg leading-relaxed text-neutral-900 blur-sm">
-                        {c.text}
-                      </p>
-                      <p className="text-xs tabular-nums text-neutral-500">
-                        <span className="sr-only">{t('cap.locked')}</span>
-                        {t('cap.remaining', { time: formatRemaining(c.unlockAt - now, t('cooldown.dayUnit')) })}
-                      </p>
-                    </>
+                    // The text of a sealed letter is not loaded at all until its date.
+                    <p className="text-xs tabular-nums text-neutral-500">
+                      {t('cap.locked')}
+                      {t('cap.remaining', { time: formatRemaining(c.unlockAt - now, t('cooldown.dayUnit')) })}
+                    </p>
                   ) : (
-                    <p className="whitespace-pre-line font-serif text-lg leading-relaxed text-neutral-900">{c.text}</p>
+                    <p className="whitespace-pre-line break-words font-serif text-lg leading-relaxed text-neutral-900">{c.text}</p>
                   )}
-                  <p className="text-[11px] text-neutral-300">{t('cap.written', { date: formatDate(c.createdAt) })}</p>
+                  <div className="mt-auto flex items-center justify-between gap-2">
+                    <p className="text-[11px] text-neutral-400">{t('cap.written', { date: formatDate(c.createdAt) })}</p>
+                    <ConfirmButton
+                      label={t('delete.capsule')}
+                      onConfirm={() => onRemove(c.id)}
+                      icon={<Trash2 className="size-3.5" aria-hidden />}
+                      iconOnly
+                    />
+                  </div>
                 </motion.li>
               )
             })}
