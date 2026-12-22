@@ -109,6 +109,7 @@ export function Planner() {
 
   function restart() {
     clearCoachChats()
+    remote.discardUnsaved()
     setResolutions([])
     setCapsules([])
     setLetter('')

@@ -1,6 +1,7 @@
 // Cloudflare Turnstile. Supabase checks the token when a guest account is created.
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 const TIMEOUT = 5 * 60_000
+const MAX_ATTEMPTS = 3
 
 const COPY: Record<string, [title: string, later: string]> = {
   fr: ['Une petite vérification pour enregistrer tes résolutions.', 'Plus tard'],
@@ -73,6 +74,7 @@ export async function getCaptchaToken(): Promise<string | undefined> {
   let widgetId: string | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let cancel: (reason: Error) => void = () => {}
+  let attempts = 0
   const { card, box, show } = createCard(() => cancel(new Error('Turnstile postponed')))
   try {
     return await new Promise<string>((resolve, reject) => {
@@ -87,7 +89,12 @@ export async function getCaptchaToken(): Promise<string | undefined> {
         language: document.documentElement.lang || 'auto',
         'before-interactive-callback': show,
         callback: resolve,
-        'error-callback': (code: string) => fail(`error ${code}`),
+        'retry-interval': 3000,
+        'error-callback': (code: string) => {
+          // 300* and 600* are passing challenge failures: Turnstile retries them by itself.
+          if (!/^[36]00/.test(code) || ++attempts >= MAX_ATTEMPTS) fail(`error ${code}`)
+          return true
+        },
       })
     })
   } finally {

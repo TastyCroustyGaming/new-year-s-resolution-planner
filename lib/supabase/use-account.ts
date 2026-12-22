@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import type { Capsule, Resolution } from '@/lib/resolutions'
+import { readBackup, writeBackup, type Unsaved } from './backup'
 import { getCaptchaToken } from './captcha'
 import { createClient } from './client'
 import {
@@ -17,6 +18,8 @@ import {
 } from './sync'
 
 const SAVE_DELAY = 600
+// After a failed verification, wait before showing it again.
+const CAPTCHA_PAUSE = 2 * 60_000
 
 function logError(action: string) {
   return (error: unknown) => console.error(`[vizion] ${action} failed`, error)
@@ -46,6 +49,17 @@ async function completeProfile(user: User, profile: Profile): Promise<Profile> {
   return { ...profile, fullName, avatarUrl }
 }
 
+function restoreBackup(unsaved: Unsaved) {
+  const backup = readBackup()
+  for (const r of backup.resolutions) unsaved.resolutions.set(r.id, r)
+  for (const c of backup.capsules) unsaved.capsules.set(c.id, c)
+  return backup
+}
+
+function addMissing<T extends { id: string }>(saved: T[], extra: T[]) {
+  return [...saved, ...extra.filter((e) => !saved.some((s) => s.id === e.id))]
+}
+
 export function useAccount(onSynced: (data: AccountData) => void) {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile>(GUEST_PROFILE)
@@ -53,6 +67,8 @@ export function useAccount(onSynced: (data: AccountData) => void) {
   const onSyncedRef = useRef(onSynced)
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const creatingGuest = useRef(false)
+  const hasAccount = useRef(false)
+  const captchaPausedUntil = useRef(0)
   // Writes run one after the other, so a row is always inserted before it is updated or deleted.
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const unsaved = useRef({ resolutions: new Map<string, Resolution>(), capsules: new Map<string, Capsule>() })
@@ -61,6 +77,11 @@ export function useAccount(onSynced: (data: AccountData) => void) {
     onSyncedRef.current = onSynced
   })
 
+  // Signed-in users are saved to their account, so nothing of theirs stays in the browser.
+  const backup = useCallback(() => {
+    writeBackup(hasAccount.current ? { resolutions: new Map(), capsules: new Map() } : unsaved.current)
+  }, [])
+
   useEffect(() => {
     const supabase = createClient()
     const {
@@ -68,25 +89,46 @@ export function useAccount(onSynced: (data: AccountData) => void) {
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         userId.current = null
+        hasAccount.current = false
         setUser(null)
         setProfile(GUEST_PROFILE)
         return
+      }
+      if (event === 'INITIAL_SESSION' && !session) {
+        const restored = restoreBackup(unsaved.current)
+        if (restored.resolutions.length) {
+          setTimeout(() => onSyncedRef.current({ profile: GUEST_PROFILE, ...restored }), 0)
+        }
       }
       if ((event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') || !session) return
       const signedIn = session.user
       if (userId.current === signedIn.id) return
       userId.current = signedIn.id
       setUser(signedIn)
+      hasAccount.current = !signedIn.is_anonymous
       // A guest account created a moment ago is empty: loading it would wipe the screen.
       if (creatingGuest.current && signedIn.is_anonymous) return
+      const restored = signedIn.is_anonymous ? restoreBackup(unsaved.current) : null
+      if (!restored) writeBackup({ resolutions: new Map(), capsules: new Map() })
       // Supabase calls inside this callback can deadlock the auth lock, so defer them.
       setTimeout(() => {
         syncAccount(supabase, signedIn)
           .then(async (data) => {
             setProfile(signedIn.is_anonymous ? data.profile : await completeProfile(signedIn, data.profile))
-            onSyncedRef.current(data)
+            onSyncedRef.current(
+              restored
+                ? {
+                    ...data,
+                    resolutions: addMissing(data.resolutions, restored.resolutions),
+                    capsules: addMissing(data.capsules, restored.capsules),
+                  }
+                : data,
+            )
           })
-          .catch(logError('account sync'))
+          .catch((error) => {
+            logError('account sync')(error)
+            if (restored?.resolutions.length) onSyncedRef.current({ profile: GUEST_PROFILE, ...restored })
+          })
       }, 0)
     })
     return () => subscription.unsubscribe()
@@ -107,9 +149,13 @@ export function useAccount(onSynced: (data: AccountData) => void) {
     const supabase = createClient()
     const { data: current } = await supabase.auth.getSession()
     if (current.session) return current.session.user.id
+    if (Date.now() < captchaPausedUntil.current) return null
     creatingGuest.current = true
     try {
-      const captchaToken = await getCaptchaToken()
+      const captchaToken = await getCaptchaToken().catch((error) => {
+        captchaPausedUntil.current = Date.now() + CAPTCHA_PAUSE
+        throw error
+      })
       const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken } })
       if (error) throw error
       userId.current = data.user?.id ?? null
@@ -136,6 +182,7 @@ export function useAccount(onSynced: (data: AccountData) => void) {
         .upsert({ id: r.id, user_id: id, ...resolutionFields(r) }, { onConflict: 'id', ignoreDuplicates: true })
       if (error) throw error
       resolutions.delete(r.id)
+      backup()
     }
     for (const c of [...capsules.values()]) {
       const { error } = await supabase
@@ -143,8 +190,9 @@ export function useAccount(onSynced: (data: AccountData) => void) {
         .upsert({ id: c.id, user_id: id, ...capsuleFields(c) }, { onConflict: 'id', ignoreDuplicates: true })
       if (error) throw error
       capsules.delete(c.id)
+      backup()
     }
-  }, [ensureUser])
+  }, [ensureUser, backup])
 
   const debounce = useCallback((key: string, run: () => void) => {
     clearTimeout(timers.current.get(key))
@@ -159,7 +207,8 @@ export function useAccount(onSynced: (data: AccountData) => void) {
 
   const signInWithGoogle = useCallback(async (pending: { resolutions: Resolution[]; capsules: Capsule[] }) => {
     const supabase = createClient()
-    await queue.current
+    // Only wait for writes of an existing account: a pending verification must not block sign-in.
+    if (userId.current) await queue.current
     const { data } = await supabase.auth.getSession()
     const guest = data.session?.user.is_anonymous ? data.session.user : null
     stashPending({ ...pending, guestId: guest?.id })
@@ -181,21 +230,27 @@ export function useAccount(onSynced: (data: AccountData) => void) {
     timers.current.clear()
     unsaved.current.resolutions.clear()
     unsaved.current.capsules.clear()
+    backup()
     await createClient().auth.signOut()
-  }, [])
+  }, [backup])
 
   const remote = useMemo(
     () => ({
       addResolution(r: Resolution) {
         unsaved.current.resolutions.set(r.id, r)
+        backup()
         enqueue('resolution insert', flush)
       },
       saveResolution(id: string, read: () => Resolution | undefined) {
         debounce(`resolution-${id}`, () => {
+          const latest = read()
+          if (latest && unsaved.current.resolutions.has(id)) {
+            unsaved.current.resolutions.set(id, latest)
+            backup()
+          }
           enqueue('resolution update', async () => {
             const r = read()
             if (!r) return
-            if (unsaved.current.resolutions.has(id)) unsaved.current.resolutions.set(id, r)
             if (!userId.current) return
             const { error } = await createClient().from('resolutions').update(resolutionFields(r)).eq('id', id)
             if (error) throw error
@@ -205,18 +260,25 @@ export function useAccount(onSynced: (data: AccountData) => void) {
       removeResolution(id: string) {
         clearTimeout(timers.current.get(`resolution-${id}`))
         unsaved.current.resolutions.delete(id)
+        backup()
         enqueue('resolution delete', async () => {
           if (!userId.current) return
           const { error } = await createClient().from('resolutions').delete().eq('id', id)
           if (error) throw error
         })
       },
+      discardUnsaved() {
+        unsaved.current.resolutions.clear()
+        unsaved.current.capsules.clear()
+        backup()
+      },
       addCapsule(c: Capsule) {
         unsaved.current.capsules.set(c.id, c)
+        backup()
         enqueue('future note insert', flush)
       },
     }),
-    [debounce, enqueue, flush],
+    [debounce, enqueue, flush, backup],
   )
 
   const updateProfile = useCallback(
