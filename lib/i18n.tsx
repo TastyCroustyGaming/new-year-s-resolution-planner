@@ -459,6 +459,21 @@ const DICT = {
   'settings.dataError': ['L’opération a échoué. Réessayez.', 'That did not work. Try again.', 'Das hat nicht geklappt. Versuchen Sie es erneut.'],
   'legal.privacy': ['Confidentialité', 'Privacy', 'Datenschutz'],
   'legal.notice': ['Mentions légales', 'Legal notice', 'Impressum'],
+  'reminder.title': ['Rappel par e-mail', 'E-mail reminder', 'E-Mail-Erinnerung'],
+  'reminder.toggle': ['Un e-mail chaque {day} matin', 'An e-mail every {day} morning', 'Eine E-Mail jeden {day}morgen'],
+  'reminder.note': ['Il reprend les titres de vos résolutions en cours. Envoyé à {email}, avec un lien pour arrêter.', 'It lists the titles of your open resolutions. Sent to {email}, with a link to stop.', 'Sie enthält die Titel Ihrer laufenden Vorsätze. Versand an {email}, mit Abmeldelink.'],
+  'reminder.day': ['Jour du rappel', 'Reminder day', 'Erinnerungstag'],
+  'reminder.guest': ['Connectez-vous pour recevoir un rappel chaque semaine.', 'Sign in to get a weekly reminder.', 'Melden Sie sich an, um eine wöchentliche Erinnerung zu erhalten.'],
+  'reminder.test': ['Recevoir un exemple maintenant', 'Send me an example now', 'Jetzt ein Beispiel erhalten'],
+  'reminder.sent': ['Envoyé à {email}. Regardez aussi dans les indésirables.', 'Sent to {email}. Check your spam folder too.', 'An {email} gesendet. Sehen Sie auch im Spam-Ordner nach.'],
+  'reminder.nothing': ['Ajoutez d’abord une résolution à suivre.', 'Add a resolution to follow first.', 'Fügen Sie zuerst einen Vorsatz hinzu.'],
+  'reminder.tooMany': ['Exemple déjà envoyé. Réessayez dans une heure.', 'Example already sent. Try again in an hour.', 'Beispiel bereits gesendet. Versuchen Sie es in einer Stunde erneut.'],
+  'reminder.failed': ['L’envoi a échoué. Réessayez plus tard.', 'Sending failed. Try again later.', 'Der Versand ist fehlgeschlagen. Versuchen Sie es später erneut.'],
+  'reminder.card.title': ['Un rappel chaque lundi ?', 'A reminder every Monday?', 'Jeden Montag eine Erinnerung?'],
+  'reminder.card.text': ['Un court e-mail avec les titres de vos résolutions, pour faire le point. Vous l’arrêtez quand vous voulez.', 'A short e-mail with the titles of your resolutions, to check in. Stop it whenever you like.', 'Eine kurze E-Mail mit den Titeln Ihrer Vorsätze zum Bilanzziehen. Jederzeit abbestellbar.'],
+  'reminder.card.yes': ['Oui, rappelez-moi', 'Yes, remind me', 'Ja, erinnern Sie mich'],
+  'reminder.card.no': ['Non merci', 'No thanks', 'Nein danke'],
+  'reminder.card.done': ['C’est activé. Vous pouvez l’arrêter dans les paramètres.', 'It is on. You can stop it in the settings.', 'Aktiviert. Sie können sie in den Einstellungen abschalten.'],
 } satisfies Record<string, readonly [string, string, string]>
 
 export type TKey = keyof typeof DICT

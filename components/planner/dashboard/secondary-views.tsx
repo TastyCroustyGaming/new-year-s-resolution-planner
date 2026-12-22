@@ -13,6 +13,9 @@ import { LanguageSwitcher } from '../language-switcher'
 import { BACKGROUND_PRESETS, type BackgroundChoice } from './backgrounds'
 import { ColorSwatches } from './color-swatches'
 import { Switch } from './detail-panel'
+import { ReminderSettings } from './reminders'
+import { useRemindersAvailable } from '@/lib/reminders/use-reminders'
+import type { Profile } from '@/lib/supabase/sync'
 
 const panel = 'rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-sm sm:p-10'
 
@@ -75,6 +78,10 @@ type SettingsViewProps = {
   onExport: () => Promise<object | null>
   onDeleteAccount: () => Promise<void>
   resolutions: Resolution[]
+  signedIn: boolean
+  profile: Profile
+  onProfileChange: (patch: Partial<Profile>) => void
+  onSignIn: () => void
 }
 
 const heading = 'flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-neutral-400'
@@ -89,8 +96,13 @@ export function SettingsView({
   onExport,
   onDeleteAccount,
   resolutions,
+  signedIn,
+  profile,
+  onProfileChange,
+  onSignIn,
 }: SettingsViewProps) {
   const { t } = useI18n()
+  const remindersAvailable = useRemindersAvailable()
   const consent = useAiConsent()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -180,6 +192,10 @@ export function SettingsView({
           ))}
         </ul>
       </fieldset>
+
+      {remindersAvailable && (
+        <ReminderSettings signedIn={signedIn} profile={profile} onProfileChange={onProfileChange} onSignIn={onSignIn} />
+      )}
 
       <div className="mt-10 flex flex-col gap-3 border-t border-neutral-100 pt-8">
         <p className={heading}>

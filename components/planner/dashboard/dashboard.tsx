@@ -13,6 +13,8 @@ import { DetailPanel } from './detail-panel'
 import { AuthModal, type AuthMode } from './auth-modal'
 import { BilanView, SettingsView } from './secondary-views'
 import { CapsuleView } from './capsule-view'
+import { ReminderCard, useReminderLanguage } from './reminders'
+import { useRemindersAvailable } from '@/lib/reminders/use-reminders'
 import { AddMenu } from './add-menu'
 import { CompletionOverlay } from './completion-overlay'
 import { EditableText } from './editable-text'
@@ -82,6 +84,8 @@ export function Dashboard({
   const premium = profile.isPremium
   const plan: Plan = premium ? 'premium' : 'free'
   const { banner, colorRules } = profile
+  const remindersAvailable = useRemindersAvailable()
+  useReminderLanguage({ signedIn, profile, onProfileChange })
 
   const [openId, setOpenId] = useState<string | null>(null)
   const panelId = layout === 'canvas' ? openId : selectedId
@@ -226,6 +230,9 @@ export function Dashboard({
           <DashboardNav view={view} onChange={setView} />
 
           <main className="min-w-0 flex-1">
+            {view === 'resolutions' && remindersAvailable && signedIn && resolutions.some((r) => !r.completed) && (
+              <ReminderCard profile={profile} onProfileChange={onProfileChange} />
+            )}
             {view === 'resolutions' && layout === 'list' && (
               <ResolutionsView
                 resolutions={resolutions}
@@ -267,6 +274,10 @@ export function Dashboard({
                 onExport={onExport}
                 onDeleteAccount={onDeleteAccount}
                 resolutions={resolutions}
+                signedIn={signedIn}
+                profile={profile}
+                onProfileChange={onProfileChange}
+                onSignIn={openSignIn}
               />
             )}
           </main>
