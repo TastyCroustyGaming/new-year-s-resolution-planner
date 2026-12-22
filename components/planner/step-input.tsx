@@ -6,7 +6,7 @@ import { ArrowRight, Check, ChevronDown, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
 import { MORE_PRESETS, POPULAR_PRESETS, presetLabel, type Preset } from '@/lib/presets'
-import type { Resolution } from '@/lib/resolutions'
+import { LEVELS, type OnboardingLevel, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from './ghost-button'
 
 const IDEAS: TKey[] = ['input.idea.0', 'input.idea.1', 'input.idea.2', 'input.idea.3']
@@ -15,6 +15,7 @@ type StepInputProps = {
   resolutions: Resolution[]
   onAdd: (text: string, presetId: string | null) => void
   onRemove: (id: string) => void
+  onLevel: (id: string, level: OnboardingLevel) => void
   onContinue: () => void
 }
 
@@ -56,7 +57,7 @@ function PresetPill({ preset, selected, onToggle }: { preset: Preset; selected: 
       className={cn(
         'flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-colors duration-300 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20',
         selected
-          ? 'border-transparent font-medium shadow-[0_8px_24px_-14px_rgba(0,0,0,0.25)]'
+          ? 'on-pastel border-transparent font-medium shadow-[0_8px_24px_-14px_rgba(0,0,0,0.25)]'
           : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-950',
       )}
       style={selected ? { backgroundColor: selected.pastel.bg, color: selected.pastel.ink } : undefined}
@@ -78,11 +79,10 @@ function PresetPill({ preset, selected, onToggle }: { preset: Preset; selected: 
   )
 }
 
-export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInputProps) {
+export function StepInput({ resolutions, onAdd, onRemove, onLevel, onContinue }: StepInputProps) {
   const { t, lang } = useI18n()
   const [value, setValue] = useState('')
   const [showMore, setShowMore] = useState(false)
-  const custom = resolutions.filter((r) => r.presetId === null)
 
   function toggle(preset: Preset) {
     const existing = resolutions.find((r) => r.presetId === preset.id)
@@ -143,32 +143,50 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
       </form>
 
       <AnimatePresence initial={false}>
-        {custom.length > 0 && (
+        {resolutions.length > 0 && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="w-full overflow-hidden"
+            className="w-full max-w-xl overflow-hidden"
           >
-            <p className="mt-8 text-center text-xs uppercase tracking-[0.2em] text-neutral-400">{t('input.custom')}</p>
-            <ul className="mt-3 flex flex-wrap justify-center gap-2" aria-live="polite">
+            <p className="mt-8 text-center text-xs uppercase tracking-[0.2em] text-neutral-400">{t('input.yours')}</p>
+            <ul className="mt-3 flex flex-col gap-2" aria-live="polite">
               <AnimatePresence>
-                {custom.map((r) => (
+                {resolutions.map((r) => (
                   <motion.li
                     key={r.id}
                     layout
-                    initial={{ opacity: 0, scale: 0.8 }}
+                    initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    className="flex items-center gap-1 rounded-full py-2 pl-4 pr-1.5 text-sm font-medium"
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    className="on-pastel flex items-center gap-2 rounded-2xl py-2 pl-4 pr-2 text-sm font-medium"
                     style={{ backgroundColor: r.pastel.bg, color: r.pastel.ink }}
                   >
-                    <span className="max-w-[14rem] truncate">{r.text}</span>
+                    <span className="min-w-0 flex-1 truncate">{r.title}</span>
+                    <span className="flex shrink-0 gap-0.5" role="group" aria-label={t('rate.chooseLevel')}>
+                      {LEVELS.map((level) => (
+                        <button
+                          key={level}
+                          type="button"
+                          onClick={() => onLevel(r.id, level)}
+                          aria-pressed={r.level === level}
+                          aria-label={`${t(`level.${level}.title`)} : ${t(`level.${level}.label`)}`}
+                          title={t(`level.${level}.label`)}
+                          className={cn(
+                            'flex size-7 items-center justify-center rounded-full text-xs tabular-nums transition-all duration-300 ease-in-out',
+                            r.level === level ? 'bg-white text-neutral-900 shadow-sm' : 'opacity-60 hover:bg-white/60 hover:opacity-100',
+                          )}
+                        >
+                          {level}
+                        </button>
+                      ))}
+                    </span>
                     <button
                       type="button"
                       onClick={() => onRemove(r.id)}
-                      className="rounded-full p-1 opacity-50 transition-all duration-300 ease-in-out hover:bg-white/60 hover:opacity-100"
-                      aria-label={t('input.remove', { text: r.text })}
+                      className="shrink-0 rounded-full p-1.5 opacity-60 transition-all duration-300 ease-in-out hover:bg-white/60 hover:opacity-100"
+                      aria-label={t('input.remove', { text: r.title })}
                     >
                       <X className="size-3.5" aria-hidden />
                     </button>
@@ -176,6 +194,7 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
                 ))}
               </AnimatePresence>
             </ul>
+            <p className="mt-2 text-center text-xs text-neutral-400">{t('input.levelHint')}</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -224,7 +243,7 @@ export function StepInput({ resolutions, onAdd, onRemove, onContinue }: StepInpu
             className="fixed bottom-8 right-8 z-20"
           >
             <GhostButton variant="fill" size="lg" onClick={onContinue} className="group bg-white/80 backdrop-blur">
-              {t('common.continue')}
+              {t('input.cta')}
               <ArrowRight
                 className="size-4 transition-transform duration-300 ease-in-out group-hover:translate-x-1"
                 aria-hidden

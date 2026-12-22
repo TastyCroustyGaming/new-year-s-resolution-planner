@@ -1,19 +1,18 @@
 'use client'
 
-import { useRef } from 'react'
-import { BellRing, Check, CircleHelp, ImagePlus, Palette, RotateCcw } from 'lucide-react'
+import { useState } from 'react'
+import { Check, CircleHelp, Download, Palette, RotateCcw, Sparkles, Trash2, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
 import { ALL_LEVELS, LEVELS, type ColorRules, type Level, type Pastel, type Resolution } from '@/lib/resolutions'
+import { setAiConsent, useAiConsent } from '@/lib/ai-consent'
 import { GhostButton } from '../ghost-button'
+import { ConfirmButton } from '../confirm-button'
+import { LegalLinks } from '../legal-links'
 import { LanguageSwitcher } from '../language-switcher'
 import { BACKGROUND_PRESETS, type BackgroundChoice } from './backgrounds'
 import { ColorSwatches } from './color-swatches'
 import { Switch } from './detail-panel'
-
-export type EmailSettings = { enabled: boolean; email: string; day: number; time: string }
-
-const DAYS = [0, 1, 2, 3, 4, 5, 6] as const
 
 const panel = 'rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-sm sm:p-10'
 
@@ -71,30 +70,55 @@ type SettingsViewProps = {
   onBackground: (choice: BackgroundChoice) => void
   colorRules: ColorRules
   onColorRule: (level: Level, pastel: Pastel) => void
-  emailSettings: EmailSettings
-  onEmailSettings: (settings: EmailSettings) => void
   onRestart: () => void
   onReplayTour: () => void
+  onExport: () => Promise<object | null>
+  onDeleteAccount: () => Promise<void>
+  resolutions: Resolution[]
 }
 
-const field =
-  'rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm text-neutral-800 transition-all duration-300 ease-in-out focus:border-neutral-400 focus:outline-none disabled:opacity-40'
+const heading = 'flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-neutral-400'
 
 export function SettingsView({
   background,
   onBackground,
   colorRules,
   onColorRule,
-  emailSettings,
-  onEmailSettings,
   onRestart,
   onReplayTour,
+  onExport,
+  onDeleteAccount,
+  resolutions,
 }: SettingsViewProps) {
   const { t } = useI18n()
-  const setEmail = (patch: Partial<EmailSettings>) => onEmailSettings({ ...emailSettings, ...patch })
-  const fileRef = useRef<HTMLInputElement>(null)
+  const consent = useAiConsent()
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   const swatch =
     'relative flex aspect-[4/3] items-end overflow-hidden rounded-2xl border bg-canvas bg-cover bg-center p-3 text-left text-xs font-medium text-neutral-700 transition-all duration-300 ease-in-out hover:shadow-md'
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await action()
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function download() {
+    // Without an account yet, everything there is to export is on this screen.
+    const data = (await onExport()) ?? { resolutions }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'vizion-data.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 
   return (
     <section aria-labelledby="settings-heading" className={panel}>
@@ -126,39 +150,11 @@ export function SettingsView({
               </button>
             )
           })}
-          <button
-            type="button"
-            aria-pressed={background.kind === 'custom'}
-            onClick={() => fileRef.current?.click()}
-            className={cn(
-              swatch,
-              'flex-col items-start justify-between border-dashed',
-              background.kind === 'custom' ? 'border-neutral-900' : 'border-neutral-300',
-            )}
-            style={background.kind === 'custom' ? { backgroundImage: `url(${background.url})` } : undefined}
-          >
-            <ImagePlus className="size-4 text-neutral-500" aria-hidden />
-            <span className="rounded-full bg-white/90 px-2.5 py-1">{t('settings.import')}</span>
-            {background.kind === 'custom' && <ActiveMark />}
-          </button>
         </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          tabIndex={-1}
-          aria-label={t('settings.importAria')}
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file) onBackground({ kind: 'custom', url: URL.createObjectURL(file) })
-          }}
-        />
-        <p className="mt-3 text-xs text-neutral-400">{t('settings.imageNote')}</p>
       </fieldset>
 
-      <fieldset className="mt-10 border-t border-neutral-100 pt-8">
-        <legend className="flex items-center gap-2 pt-8 text-xs uppercase tracking-[0.2em] text-neutral-400">
+      <fieldset className="mt-10 border-t border-neutral-100">
+        <legend className={cn(heading, 'pt-8')}>
           <Palette className="size-3.5" aria-hidden />
           {t('settings.colors')}
         </legend>
@@ -168,7 +164,7 @@ export function SettingsView({
             <li key={l} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="flex items-center gap-3 text-sm text-neutral-900">
                 <span
-                  className="rounded-full px-2.5 py-1 text-xs font-medium"
+                  className="on-pastel rounded-full px-2.5 py-1 text-xs font-medium"
                   style={{ backgroundColor: colorRules[l].bg, color: colorRules[l].ink }}
                 >
                   {t(`level.${l}.title`)}
@@ -185,73 +181,60 @@ export function SettingsView({
         </ul>
       </fieldset>
 
-      <fieldset data-tour="reminders" className="mt-10 border-t border-neutral-100">
-        <legend className="flex items-center gap-2 pt-8 text-xs uppercase tracking-[0.2em] text-neutral-400">
-          <BellRing className="size-3.5" aria-hidden />
-          {t('settings.reminders')}
-        </legend>
-        <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-800">
-          {t('settings.recap')}
-          <Switch checked={emailSettings.enabled} onChange={(enabled) => setEmail({ enabled })} />
+      <div className="mt-10 flex flex-col gap-3 border-t border-neutral-100 pt-8">
+        <p className={heading}>
+          <Sparkles className="size-3.5" aria-hidden />
+          {t('ai.settings')}
+        </p>
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-800">
+          {t('ai.settings.on')}
+          <Switch checked={consent} onChange={setAiConsent} />
         </label>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <label className="flex flex-col gap-1.5 text-xs text-neutral-500">
-            {t('auth.email')}
-            <input
-              type="email"
-              value={emailSettings.email}
-              onChange={(e) => setEmail({ email: e.target.value })}
-              disabled={!emailSettings.enabled}
-              placeholder={t('auth.emailPh')}
-              autoComplete="email"
-              className={field}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-xs text-neutral-500">
-            {t('settings.day')}
-            <select
-              value={emailSettings.day}
-              onChange={(e) => setEmail({ day: Number(e.target.value) })}
-              disabled={!emailSettings.enabled}
-              className={field}
-            >
-              {DAYS.map((d) => (
-                <option key={d} value={d}>
-                  {t(`day.${d}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1.5 text-xs text-neutral-500">
-            {t('settings.time')}
-            <input
-              type="time"
-              value={emailSettings.time}
-              onChange={(e) => setEmail({ time: e.target.value })}
-              disabled={!emailSettings.enabled}
-              className={field}
-            />
-          </label>
-        </div>
-        <p className="mt-3 text-xs text-neutral-400">{t('settings.remindersNote')}</p>
-      </fieldset>
+        <p className="text-xs text-neutral-400">{t('ai.settings.note')}</p>
+      </div>
 
-      <div className="mt-10 flex flex-col gap-4 border-t border-neutral-100 pt-6">
-        <div className="flex flex-col gap-1">
-          <p className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-neutral-400">
-            <CircleHelp className="size-3.5" aria-hidden />
-            {t('tour.settingsTitle')}
+      <div className="mt-10 flex flex-col gap-2 border-t border-neutral-100 pt-8">
+        <p className={heading}>
+          <UserRound className="size-3.5" aria-hidden />
+          {t('settings.data')}
+        </p>
+        <GhostButton onClick={() => run(download)} disabled={busy} size="sm" className="mt-2 w-fit border-neutral-200">
+          <Download className="size-3.5" aria-hidden />
+          {t('settings.export')}
+        </GhostButton>
+        <ConfirmButton
+          label={t('settings.restart')}
+          confirmLabel={t('settings.restartConfirm')}
+          onConfirm={onRestart}
+          icon={<RotateCcw className="size-3.5" aria-hidden />}
+          disabled={busy}
+        />
+        <ConfirmButton
+          label={t('settings.deleteAccount')}
+          confirmLabel={t('settings.deleteConfirm')}
+          onConfirm={() => run(onDeleteAccount)}
+          icon={<Trash2 className="size-3.5" aria-hidden />}
+          disabled={busy}
+        />
+        {failed && (
+          <p role="alert" className="text-xs text-red-600">
+            {t('settings.dataError')}
           </p>
-          <p className="text-sm text-neutral-500">{t('tour.replayDesc')}</p>
-          <GhostButton onClick={onReplayTour} size="sm" className="mt-2 w-fit border-neutral-200">
-            {t('tour.replay')}
-          </GhostButton>
-        </div>
-        <GhostButton onClick={onRestart} className="-ml-5 w-fit text-neutral-500 hover:text-neutral-900">
-          <RotateCcw className="size-3.5" aria-hidden />
-          {t('settings.restart')}
+        )}
+      </div>
+
+      <div className="mt-10 flex flex-col gap-1 border-t border-neutral-100 pt-6">
+        <p className={heading}>
+          <CircleHelp className="size-3.5" aria-hidden />
+          {t('tour.settingsTitle')}
+        </p>
+        <p className="text-sm text-neutral-500">{t('tour.replayDesc')}</p>
+        <GhostButton onClick={onReplayTour} size="sm" className="mt-2 w-fit border-neutral-200">
+          {t('tour.replay')}
         </GhostButton>
       </div>
+
+      <LegalLinks className="mt-10 justify-start" />
     </section>
   )
 }

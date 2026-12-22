@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient, User } from '@supabase/supabase-js'
 import {
   DEFAULT_COLOR_RULES,
   PASTELS,
@@ -19,6 +19,8 @@ export type Profile = {
   isPremium: boolean
   colorRules: ColorRules
   banner: string | null
+  /** Asked to be told when Premium opens. */
+  premiumInterest: boolean
 }
 
 export const GUEST_PROFILE: Profile = {
@@ -28,6 +30,7 @@ export const GUEST_PROFILE: Profile = {
   isPremium: false,
   colorRules: DEFAULT_COLOR_RULES,
   banner: null,
+  premiumInterest: false,
 }
 
 const PENDING_KEY = 'vizion:pending-sync'
@@ -70,10 +73,14 @@ type ResolutionRow = {
   canvas_y: number
   is_completed: boolean
   is_debriefed: boolean
+  check_ins: number
+  notes: string | null
+  started_at: string | null
+  preset_id: string | null
   created_at: string
 }
 
-type FutureNoteRow = { id: string; content: string; unlock_date: string; created_at: string }
+type FutureNoteRow = { id: string; unlock_date: string; created_at: string }
 
 type ProfileRow = {
   email: string | null
@@ -82,6 +89,7 @@ type ProfileRow = {
   is_premium: boolean
   custom_banner_text: string | null
   color_rules: Record<string, string> | null
+  premium_interest_at: string | null
 }
 
 function pastelToHex(p: Pastel) {
@@ -93,7 +101,7 @@ function hexToPastel(hex: string): Pastel {
   return match ?? { name: 'Custom', bg: hex, ink: 'var(--color-card-ink)' }
 }
 
-function toDateString(d: Date) {
+export function toDateString(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
@@ -118,10 +126,15 @@ export function resolutionFields(r: Resolution) {
     canvas_y: r.canvasY ?? CANVAS_UNSET,
     is_completed: r.completed,
     is_debriefed: r.debriefed,
+    check_ins: r.checkIns,
+    last_checkin_at: r.lastCheckInAt === null ? null : new Date(r.lastCheckInAt).toISOString(),
+    notes: r.notes.slice(0, 5000) || null,
+    started_at: new Date(r.startedAt).toISOString(),
+    preset_id: r.presetId,
   }
 }
 
-function rowToResolution(row: ResolutionRow): Resolution {
+export function rowToResolution(row: ResolutionRow): Resolution {
   const pastel = hexToPastel(row.color)
   const canvasUnset = row.canvas_x === CANVAS_UNSET && row.canvas_y === CANVAS_UNSET
   return {
@@ -134,19 +147,17 @@ function rowToResolution(row: ResolutionRow): Resolution {
     y: 0,
     level: row.importance as Level,
     timeframe: row.timeframe ? (TIMEFRAME_FROM_DB[row.timeframe] ?? null) : null,
-    startedAt: Date.parse(row.created_at),
+    startedAt: Date.parse(row.started_at ?? row.created_at),
     frequency: row.tracking_frequency,
     lastCheckInAt: row.last_checkin_at ? Date.parse(row.last_checkin_at) : null,
-    emailReminders: false,
     completed: row.is_completed,
     debriefed: row.is_debriefed,
-    notes: '',
+    notes: row.notes ?? '',
     goals: row.specific_goals ?? '',
-    presetId: null,
+    presetId: row.preset_id,
     canvasX: canvasUnset ? null : row.canvas_x,
     canvasY: canvasUnset ? null : row.canvas_y,
-    checkIns: 0,
-    friction: null,
+    checkIns: row.check_ins,
   }
 }
 
@@ -154,8 +165,8 @@ export function capsuleFields(c: Capsule) {
   return { content: c.text.slice(0, 10000), unlock_date: toDateString(new Date(c.unlockAt)) }
 }
 
-function rowToCapsule(row: FutureNoteRow): Capsule {
-  return { id: row.id, text: row.content, createdAt: Date.parse(row.created_at), unlockAt: fromDateString(row.unlock_date) }
+function rowToCapsule(row: FutureNoteRow, text: string): Capsule {
+  return { id: row.id, text, createdAt: Date.parse(row.created_at), unlockAt: fromDateString(row.unlock_date) }
 }
 
 function rowToProfile(row: ProfileRow | null): Profile {
@@ -172,6 +183,7 @@ function rowToProfile(row: ProfileRow | null): Profile {
     isPremium: row.is_premium,
     colorRules: rules,
     banner: row.custom_banner_text && row.custom_banner_text !== DB_DEFAULT_BANNER ? row.custom_banner_text : null,
+    premiumInterest: row.premium_interest_at !== null,
   }
 }
 
@@ -181,10 +193,11 @@ export function profileFields(patch: Partial<Profile>) {
       color_rules: Object.fromEntries(Object.entries(patch.colorRules).map(([k, p]) => [k, pastelToHex(p)])),
     }),
     ...('banner' in patch && { custom_banner_text: patch.banner?.slice(0, 200) || null }),
+    ...('premiumInterest' in patch && { premium_interest_at: patch.premiumInterest ? new Date().toISOString() : null }),
   }
 }
 
-type Pending = { resolutions: Resolution[]; capsules: Capsule[] }
+type Pending = { resolutions: Resolution[]; capsules: Capsule[]; guestId?: string }
 
 export function stashPending(pending: Pending) {
   if (pending.resolutions.length === 0 && pending.capsules.length === 0) return
@@ -204,6 +217,14 @@ async function migratePending(supabase: SupabaseClient, userId: string) {
   const pending = readPending()
   if (!pending) return
 
+  // Signing in to another account than the guest one: the guest rows already use these ids.
+  if (pending.guestId && pending.guestId !== userId) {
+    pending.resolutions = pending.resolutions.map((r) => ({ ...r, id: crypto.randomUUID() }))
+    pending.capsules = pending.capsules.map((c) => ({ ...c, id: crypto.randomUUID() }))
+    delete pending.guestId
+    localStorage.setItem(PENDING_KEY, JSON.stringify(pending))
+  }
+
   if (pending.resolutions.length) {
     const { error } = await supabase
       .from('resolutions')
@@ -217,7 +238,8 @@ async function migratePending(supabase: SupabaseClient, userId: string) {
   const tomorrow = new Date()
   tomorrow.setHours(0, 0, 0, 0)
   tomorrow.setDate(tomorrow.getDate() + 1)
-  const notes = pending.capsules.filter((c) => c.unlockAt >= tomorrow.getTime())
+  // A sealed capsule whose text was not loaded stays on the account that already has it.
+  const notes = pending.capsules.filter((c) => c.text && c.unlockAt >= tomorrow.getTime())
   if (notes.length) {
     const { error } = await supabase
       .from('future_notes')
@@ -231,15 +253,32 @@ async function migratePending(supabase: SupabaseClient, userId: string) {
   localStorage.removeItem(PENDING_KEY)
 }
 
+/** The text of the capsules that are open, or of all of them for an export. */
+export async function capsuleTexts(supabase: SupabaseClient, userId: string, includeSealed = false) {
+  let query = supabase.from('future_notes').select('id,content').eq('user_id', userId)
+  if (!includeSealed) query = query.lte('unlock_date', toDateString(new Date()))
+  const { data, error } = await query.returns<{ id: string; content: string }[]>()
+  if (error) throw error
+  return new Map<string, string>((data ?? []).map((n): [string, string] => [n.id, n.content]))
+}
+
 export type AccountData = { profile: Profile; resolutions: Resolution[]; capsules: Capsule[] }
 
-export async function syncAccount(supabase: SupabaseClient, userId: string): Promise<AccountData> {
-  await migratePending(supabase, userId)
+export async function syncAccount(supabase: SupabaseClient, user: User): Promise<AccountData> {
+  const userId = user.id
+  // A guest keeps the stash for the real sign-in.
+  if (!user.is_anonymous) await migratePending(supabase, userId)
 
-  const [profile, resolutions, notes] = await Promise.all([
+  const [profile, resolutions, notes, texts] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', userId).maybeSingle<ProfileRow>(),
     supabase.from('resolutions').select('*').eq('user_id', userId).order('created_at').returns<ResolutionRow[]>(),
-    supabase.from('future_notes').select('*').eq('user_id', userId).order('unlock_date').returns<FutureNoteRow[]>(),
+    supabase
+      .from('future_notes')
+      .select('id,unlock_date,created_at')
+      .eq('user_id', userId)
+      .order('unlock_date')
+      .returns<FutureNoteRow[]>(),
+    capsuleTexts(supabase, userId),
   ])
   if (profile.error) throw profile.error
   if (resolutions.error) throw resolutions.error
@@ -248,6 +287,6 @@ export async function syncAccount(supabase: SupabaseClient, userId: string): Pro
   return {
     profile: rowToProfile(profile.data),
     resolutions: (resolutions.data ?? []).map(rowToResolution),
-    capsules: (notes.data ?? []).map(rowToCapsule),
+    capsules: (notes.data ?? []).map((n) => rowToCapsule(n, texts.get(n.id) ?? '')),
   }
 }

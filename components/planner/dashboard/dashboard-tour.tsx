@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
-import { BellRing, LayoutList, Sparkles, Target, X } from 'lucide-react'
+import { LayoutList, Sparkles, Target, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
 import { TourGoalDemo } from './tour-goal-demo'
 
-export type TourStepId = 'views' | 'goals' | 'guide' | 'reminders'
+export type TourStepId = 'views' | 'goals' | 'guide'
 
 type TourStep = {
   id: TourStepId
@@ -44,13 +44,6 @@ const STEPS: TourStep[] = [
     title: 'tour.guide.title',
     body: 'tour.guide.body',
     tip: 'tour.guide.tip',
-  },
-  {
-    id: 'reminders',
-    targets: ['[data-tour="reminders"]'],
-    icon: BellRing,
-    title: 'tour.reminders.title',
-    body: 'tour.reminders.body',
   },
 ]
 
@@ -227,7 +220,7 @@ export function DashboardTour({ onPrepare, onClose }: DashboardTourProps) {
         animate={{ opacity: 1, y: 0, ...position }}
         transition={{ type: 'spring', stiffness: 380, damping: 40, opacity: { duration: 0.3 }, y: { duration: 0.4, ease: EASE } }}
         style={{ width: cardWidth }}
-        className="absolute flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-neutral-200/80 bg-white p-5 text-[#18181B] shadow-2xl outline-none scrollbar-subtle"
+        className="absolute flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-neutral-200/80 bg-white p-5 text-neutral-950 shadow-2xl outline-none scrollbar-subtle"
       >
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs uppercase tracking-[0.2em] text-neutral-400">

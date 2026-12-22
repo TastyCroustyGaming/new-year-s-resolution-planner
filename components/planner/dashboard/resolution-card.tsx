@@ -33,7 +33,7 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
       transition={{ type: 'spring', stiffness: 220, damping: 28 }}
       onClick={onSelect}
       className={cn(
-        'group relative flex cursor-pointer flex-col rounded-2xl border p-5 shadow-sm transition-all duration-300 ease-in-out hover:-translate-y-0.5 hover:shadow-md',
+        'on-pastel group relative flex cursor-pointer flex-col rounded-2xl border p-5 shadow-sm transition-all duration-300 ease-in-out hover:-translate-y-0.5 hover:shadow-md',
         selected ? 'border-neutral-900 ring-1 ring-neutral-900' : 'border-black/5',
       )}
       style={{ backgroundColor: pastel.bg }}

@@ -43,7 +43,7 @@ export function ColorSwatches({ value, onChange, label, allowAuto = false }: Col
             onClick={() => onChange(p)}
             title={p.name}
             className={cn(
-              'flex size-7 items-center justify-center rounded-full border transition-all duration-300 ease-in-out hover:scale-110',
+              'on-pastel flex size-7 items-center justify-center rounded-full border transition-all duration-300 ease-in-out hover:scale-110',
               active ? 'border-neutral-900' : 'border-black/5',
             )}
             style={{ backgroundColor: p.bg, color: p.ink }}

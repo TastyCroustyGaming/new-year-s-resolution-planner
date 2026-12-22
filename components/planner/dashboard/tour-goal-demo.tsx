@@ -58,7 +58,7 @@ export function TourGoalDemo() {
       </div>
 
       <div
-        className="flex flex-col gap-1.5 rounded-xl p-3 transition-colors duration-300"
+        className="on-pastel flex flex-col gap-1.5 rounded-xl p-3 transition-colors duration-300"
         style={{ backgroundColor: pastel.bg, color: pastel.ink }}
         aria-live="polite"
       >

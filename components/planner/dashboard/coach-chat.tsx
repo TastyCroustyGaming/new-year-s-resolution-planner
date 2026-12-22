@@ -9,13 +9,29 @@ import { LOCALES, useI18n, type TKey } from '@/lib/i18n'
 import { endDate, targetCheckIns, type Pastel, type Resolution } from '@/lib/resolutions'
 import { existingSteps, type CoachStep } from '@/lib/coach-steps'
 import { AssistantBubble, levelDescription } from './chat-box'
-import { chatOf, chatSession, countInteraction, dismissInvite, updateChat, useCoachStore } from '@/lib/coach-store'
+import {
+  chatOf,
+  chatSession,
+  countInteraction,
+  dismissInvite,
+  INVITE_AFTER,
+  inviteNow,
+  setQuota,
+  updateChat,
+  useCoachStore,
+  type Tier,
+} from '@/lib/coach-store'
+import { setAiConsent, useAiConsent } from '@/lib/ai-consent'
+import { useAiSession } from '@/lib/ai-session'
+import { AiConsentCard } from '../ai-consent-card'
 
 export type CoachPersona = 'pragmatique' | 'bienveillant' | 'sans_pitie'
 
 const PERSONAS: CoachPersona[] = ['pragmatique', 'bienveillant', 'sans_pitie']
-const VISITOR_LIMIT = 6
-const INVITE_AFTER = 3
+// Must match consume_ai_quota in the database.
+const GUEST_LIMIT = 6
+// Free accounts are told how many messages are left when few remain.
+const LOW_QUOTA = 5
 const SUGGESTION_COUNT = 3
 const FALLBACK_SUGGESTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `coach.chip.${n}` as TKey)
 
@@ -31,6 +47,7 @@ type CoachChatProps = {
   openingText: string
   onAddStep: (step: CoachStep) => boolean
   onSignIn: () => void
+  onUpgrade: () => void
 }
 
 function messageText(m: UIMessage) {
@@ -50,6 +67,7 @@ export function CoachChat({
   openingText,
   onAddStep,
   onSignIn,
+  onUpgrade,
 }: CoachChatProps) {
   const { t, lang } = useI18n()
   const store = useCoachStore()
@@ -59,8 +77,17 @@ export function CoachChat({
   const [input, setInput] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  const userCount = messages.filter((m) => m.role === 'user').length
-  const limitReached = !isAuthenticated && userCount >= VISITOR_LIMIT
+  const consent = useAiConsent()
+  const ensureSession = useAiSession()
+
+  // The server has the final say. Until it answers, a guest's count is estimated from this browser.
+  const quota = store.quota && (store.quota.tier === 'guest') !== isAuthenticated ? store.quota : null
+  const sentAsGuest = Object.entries(store.chats)
+    .filter(([key]) => !key.endsWith('-debrief'))
+    .reduce((sum, [, c]) => sum + c.messages.filter((m) => m.role === 'user').length, 0)
+  const tier: Tier = quota?.tier ?? (isAuthenticated ? 'free' : 'guest')
+  const remaining = quota?.remaining ?? (isAuthenticated ? null : Math.max(0, GUEST_LIMIT - sentAsGuest))
+  const limitReached = remaining === 0 && !busy
   const showInvite = !isAuthenticated && !limitReached && !store.inviteDismissed && store.interactions >= INVITE_AFTER && !busy
 
   // Suggestions from the last reply come first, completed by unused defaults.
@@ -108,6 +135,10 @@ export function CoachChat({
     setInput('')
     const fail = (message: string) => stillCurrent() && updateChat(id, () => ({ busy: false, error: message }))
     try {
+      if (!(await ensureSession())) {
+        fail(t('guide.error'))
+        return
+      }
       const res = await fetch('/api/coach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -123,6 +154,12 @@ export function CoachChat({
         }),
       })
       const data = await res.json().catch(() => ({}))
+      if (res.status === 429 && data.quota) {
+        setQuota({ tier: data.quota as Tier, remaining: 0 })
+        // The message was not sent: it does not stay in the conversation.
+        if (stillCurrent()) updateChat(id, () => ({ messages, busy: false }))
+        return
+      }
       if (!res.ok) {
         fail(res.status === 429 && typeof data.error === 'string' ? data.error : t('guide.error'))
         return
@@ -137,6 +174,7 @@ export function CoachChat({
         ],
       }
       if (!stillCurrent()) return
+      if (data.quota) setQuota(data.quota)
       updateChat(id, (current) => ({
         messages: [...current.messages, reply],
         suggestions: Array.isArray(data.suggestions) ? data.suggestions.map(String) : [],
@@ -153,6 +191,8 @@ export function CoachChat({
       updateChat(resolution.id, () => ({ error: t('coach.step.full') }))
       return
     }
+    // A step kept is the moment when saving the plan starts to matter.
+    if (!isAuthenticated) inviteNow()
     updateChat(resolution.id, (current) => ({
       messages: current.messages.map((m) =>
         m.id !== messageId
@@ -238,16 +278,17 @@ export function CoachChat({
         })}
         {busy && <CoachThinking pastel={pastel} label={t('guide.typing')} />}
         {error && (
-          <p role="alert" className="self-start rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">
+          <p role="alert" className="self-start rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950 dark:text-red-200">
             {error}
           </p>
         )}
         {showInvite && <SignInInvite onSignIn={onSignIn} />}
+        {!consent && !limitReached && <AiConsentCard onAccept={() => setAiConsent(true)} />}
       </div>
 
       {limitReached ? (
-        <VisitorLimitCard onSignIn={onSignIn} />
-      ) : (
+        <LimitCard tier={tier} onSignIn={onSignIn} onUpgrade={onUpgrade} />
+      ) : consent ? (
         <>
           <div
             role="group"
@@ -300,13 +341,13 @@ export function CoachChat({
               <ArrowUp className="size-4" aria-hidden />
             </button>
           </form>
-          {!isAuthenticated && (
-            <p className="shrink-0 bg-white px-4 pb-2 text-[11px] text-neutral-400">
-              {t('coach.limit.remaining', { count: VISITOR_LIMIT - userCount })}
-            </p>
-          )}
+          <p className="shrink-0 bg-white px-4 pb-2 text-[11px] leading-relaxed text-neutral-400">
+            {remaining !== null && tier === 'guest' && `${t('coach.limit.remaining', { count: remaining })} · `}
+            {remaining !== null && tier === 'free' && remaining <= LOW_QUOTA && `${t('coach.limit.month', { count: remaining })} · `}
+            {t('ai.disclaimer')}
+          </p>
         </>
-      )}
+      ) : null}
     </div>
   )
 }
@@ -314,7 +355,7 @@ export function CoachChat({
 function StepCard({ step, onAdd }: { step: StepData; onAdd: () => void }) {
   const { t } = useI18n()
   return (
-    <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-white/80 p-3 text-neutral-900 shadow-sm shadow-neutral-950/5">
+    <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-white/80 p-3 text-neutral-900 shadow-sm shadow-black/5">
       <div className="flex min-w-[9rem] flex-1 flex-col gap-0.5">
         <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-neutral-500">{t('coach.step.label')}</span>
         <span className="text-sm font-medium leading-snug">{step.title}</span>
@@ -331,7 +372,7 @@ function StepCard({ step, onAdd }: { step: StepData; onAdd: () => void }) {
         disabled={step.added}
         className={cn(
           'flex grow items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-all duration-300 ease-in-out',
-          step.added ? 'bg-emerald-50 text-emerald-700' : 'bg-neutral-900 text-white hover:bg-neutral-700',
+          step.added ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200' : 'bg-neutral-900 text-white hover:bg-neutral-700',
         )}
       >
         {step.added ? <Check className="size-3.5" aria-hidden /> : <Plus className="size-3.5" aria-hidden />}
@@ -347,7 +388,7 @@ function CoachThinking({ pastel, label }: { pastel: Pastel; label: string }) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       role="status"
-      className="flex items-center gap-1.5 self-start rounded-2xl rounded-bl-md px-4 py-3.5"
+      className="on-pastel flex items-center gap-1.5 self-start rounded-2xl rounded-bl-md px-4 py-3.5"
       style={{ backgroundColor: pastel.bg, color: pastel.ink }}
     >
       <span className="sr-only">{label}</span>
@@ -395,28 +436,36 @@ function SignInInvite({ onSignIn }: { onSignIn: () => void }) {
   )
 }
 
-function VisitorLimitCard({ onSignIn }: { onSignIn: () => void }) {
+function LimitCard({ tier, onSignIn, onUpgrade }: { tier: Tier; onSignIn: () => void; onUpgrade: () => void }) {
   const { t } = useI18n()
+  const content =
+    tier === 'guest'
+      ? { title: t('coach.limit.title'), text: t('coach.limit.text'), cta: t('coach.limit.cta'), action: onSignIn }
+      : tier === 'free'
+        ? { title: t('coach.limit.free.title'), text: t('coach.limit.free.text'), cta: t('coach.limit.free.cta'), action: onUpgrade }
+        : { title: t('coach.limit.premium.title'), text: t('coach.limit.premium.text'), cta: null, action: null }
   return (
     <AnimatePresence>
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="flex flex-col gap-3 border-t border-neutral-200/80 bg-white p-4"
+        className="flex shrink-0 flex-col gap-3 border-t border-neutral-200/80 bg-white p-4"
       >
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium text-neutral-900">{t('coach.limit.title')}</p>
-          <p className="text-xs leading-relaxed text-neutral-500">{t('coach.limit.text')}</p>
+          <p className="text-sm font-medium text-neutral-900">{content.title}</p>
+          <p className="text-xs leading-relaxed text-neutral-500">{content.text}</p>
         </div>
-        <button
-          type="button"
-          onClick={onSignIn}
-          className="flex items-center justify-center gap-2 rounded-full bg-neutral-900 px-4 py-2.5 text-xs font-medium text-white transition-all duration-300 ease-in-out hover:bg-neutral-700"
-        >
-          <UserPlus className="size-3.5" aria-hidden />
-          {t('coach.limit.cta')}
-        </button>
+        {content.action && (
+          <button
+            type="button"
+            onClick={content.action}
+            className="flex items-center justify-center gap-2 rounded-full bg-neutral-900 px-4 py-2.5 text-xs font-medium text-white transition-all duration-300 ease-in-out hover:bg-neutral-700"
+          >
+            <UserPlus className="size-3.5" aria-hidden />
+            {content.cta}
+          </button>
+        )}
       </motion.div>
     </AnimatePresence>
   )

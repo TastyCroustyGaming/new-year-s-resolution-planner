@@ -4,7 +4,6 @@ export type OnboardingLevel = 1 | 2 | 3
 
 export type Timeframe = '1m' | '3m' | '6m' | '12m'
 export type Frequency = 'weekly' | 'biweekly' | 'monthly'
-export type Friction = 'time' | 'motivation' | 'ambition' | 'unclear' | 'fine'
 export type Plan = 'free' | 'premium'
 
 export type Pastel = {
@@ -26,7 +25,6 @@ export type Resolution = {
   startedAt: number
   frequency: Frequency
   lastCheckInAt: number | null
-  emailReminders: boolean
   completed: boolean
   debriefed: boolean
   notes: string
@@ -35,13 +33,13 @@ export type Resolution = {
   canvasX: number | null
   canvasY: number | null
   checkIns: number
-  friction: Friction | null
 }
 
 export type ColorRules = Record<Level, Pastel>
 
 export type Capsule = {
   id: string
+  /** Empty while the capsule is sealed: the text is only loaded from its opening date. */
   text: string
   createdAt: number
   unlockAt: number
@@ -94,6 +92,14 @@ export const FREQUENCIES: { value: Frequency; intervalMs: number; perMonth: numb
   { value: 'monthly', intervalMs: 30 * DAY, perMonth: 1 },
 ]
 
+/** Letters to the future open one year after they are written. */
+export function defaultUnlockDate(from = Date.now()) {
+  const d = new Date(from)
+  d.setFullYear(d.getFullYear() + 1)
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
 export function timeframeInfo(timeframe: Timeframe | null) {
   return TIMEFRAMES.find((t) => t.value === timeframe) ?? null
 }
@@ -137,7 +143,6 @@ export function createResolution(text: string, extra: Partial<Resolution> = {}):
     startedAt: Date.now(),
     frequency: 'weekly',
     lastCheckInAt: null,
-    emailReminders: false,
     completed: false,
     debriefed: false,
     notes: '',
@@ -146,7 +151,6 @@ export function createResolution(text: string, extra: Partial<Resolution> = {}):
     canvasX: null,
     canvasY: null,
     checkIns: 0,
-    friction: null,
     ...extra,
   }
 }

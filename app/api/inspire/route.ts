@@ -2,6 +2,7 @@ import { generateText, Output } from 'ai'
 import { z } from 'zod'
 import { LANG_CODES, LANGUAGE_NAMES } from '@/lib/languages'
 import { guideModel } from '@/lib/ai'
+import { guardAi } from '@/lib/ai-guard'
 
 export const maxDuration = 30
 
@@ -15,6 +16,9 @@ export async function POST(req: Request) {
   if (!parsed.success) return Response.json({ error: 'Invalid request' }, { status: 400 })
   const language = LANGUAGE_NAMES[parsed.data.lang]
 
+  const guard = await guardAi(req, 'ideas', parsed.data.lang)
+  if (!guard.ok) return guard.response
+
   const { output } = await generateText({
     model: guideModel,
     output: Output.object({
@@ -25,7 +29,7 @@ export async function POST(req: Request) {
       }),
     }),
     prompt: `Suggest 4 creative, varied (health, creativity, relationships, adventure…) and realistic New Year's resolutions in ${language}.
-Each idea is one sentence under 70 characters. Avoid duplicates with: ${parsed.data.existing.join(' ; ') || 'none'}.`,
+Each idea is one sentence under 70 characters. No diets, weight targets, fasting or medication. Avoid duplicates with: ${parsed.data.existing.join(' ; ') || 'none'}.`,
   })
 
   return Response.json({ ideas: output.ideas })

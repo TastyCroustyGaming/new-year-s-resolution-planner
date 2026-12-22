@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import type { UIMessage } from 'ai'
 import type { Lang } from './i18n'
+import type { GuideIntro } from './resolutions'
 
 export type CoachChatState = {
   messages: UIMessage[]
@@ -14,13 +15,26 @@ export type CoachChatState = {
   error: string | null
 }
 
-type State = { chats: Record<string, CoachChatState>; interactions: number; inviteDismissed: boolean }
+export type Tier = 'guest' | 'free' | 'premium'
+
+type State = {
+  chats: Record<string, CoachChatState>
+  interactions: number
+  inviteDismissed: boolean
+  /** Guide intros already generated, so that a reload does not count a new one. */
+  intros: Record<string, GuideIntro>
+  /** Messages left as last reported by the server. Not stored: the server is asked again. */
+  quota: { tier: Tier; remaining: number } | null
+}
 
 const STORAGE_KEY = 'vizion:coach-chats'
 const MAX_STORED_CHATS = 20
+const MAX_STORED_INTROS = 30
+// The sign-in invitation appears after this many interactions.
+export const INVITE_AFTER = 3
 
 const EMPTY_CHAT: CoachChatState = { messages: [], suggestions: [], suggestionsLang: null, busy: false, error: null }
-const SERVER_STATE: State = { chats: {}, interactions: 0, inviteDismissed: false }
+const SERVER_STATE: State = { chats: {}, interactions: 0, inviteDismissed: false, intros: {}, quota: null }
 
 let state: State = SERVER_STATE
 let loaded = false
@@ -36,7 +50,13 @@ function load() {
     const chats = Object.fromEntries(
       Object.entries(saved.chats).map(([id, chat]) => [id, { ...EMPTY_CHAT, ...chat, busy: false, error: null }]),
     )
-    state = { chats, interactions: saved.interactions ?? 0, inviteDismissed: saved.inviteDismissed ?? false }
+    state = {
+      chats,
+      interactions: saved.interactions ?? 0,
+      inviteDismissed: saved.inviteDismissed ?? false,
+      intros: saved.intros ?? {},
+      quota: null,
+    }
   } catch {}
 }
 
@@ -48,7 +68,8 @@ function commit(next: State) {
         .slice(-MAX_STORED_CHATS)
         .map(([id, { messages, suggestions, suggestionsLang }]) => [id, { messages, suggestions, suggestionsLang }]),
     )
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...next, chats }))
+    const intros = Object.fromEntries(Object.entries(next.intros).slice(-MAX_STORED_INTROS))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...next, chats, intros, quota: undefined }))
   } catch {}
   listeners.forEach((listener) => listener())
 }
@@ -89,6 +110,35 @@ export function dismissInvite() {
   commit({ ...state, inviteDismissed: true })
 }
 
+/** Something worth keeping happened: show the sign-in invitation now. */
+export function inviteNow() {
+  load()
+  commit({ ...state, interactions: Math.max(state.interactions, INVITE_AFTER) })
+}
+
+export function setQuota(quota: State['quota']) {
+  load()
+  commit({ ...state, quota })
+}
+
+export function saveIntro(key: string, intro: GuideIntro) {
+  load()
+  commit({ ...state, intros: { ...state.intros, [key]: intro } })
+}
+
+export function storedIntro(key: string) {
+  load()
+  return state.intros[key]
+}
+
+/** Forgets everything said about a deleted resolution. */
+export function removeCoachChat(id: string) {
+  load()
+  const chats = Object.fromEntries(Object.entries(state.chats).filter(([key]) => key !== id && key !== `${id}-debrief`))
+  const intros = Object.fromEntries(Object.entries(state.intros).filter(([key]) => !key.startsWith(`${id}:`)))
+  commit({ ...state, chats, intros })
+}
+
 /** Returns a check that turns false once the chats have been cleared (sign-out, start over). */
 export function chatSession() {
   const started = generation
@@ -98,5 +148,5 @@ export function chatSession() {
 export function clearCoachChats() {
   generation += 1
   loaded = true
-  commit({ chats: {}, interactions: 0, inviteDismissed: false })
+  commit({ chats: {}, interactions: 0, inviteDismissed: false, intros: {}, quota: null })
 }

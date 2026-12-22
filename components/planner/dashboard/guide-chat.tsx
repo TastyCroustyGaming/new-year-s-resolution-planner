@@ -1,6 +1,9 @@
 'use client'
 
 import useSWR from 'swr'
+import { useAiConsent } from '@/lib/ai-consent'
+import { useAiSession } from '@/lib/ai-session'
+import { saveIntro, storedIntro } from '@/lib/coach-store'
 import { Lock, ShieldAlert, Sparkles, Zap } from 'lucide-react'
 import { useI18n, type Lang, type T, type TKey } from '@/lib/i18n'
 import type { GuideIntro, Pastel, Resolution } from '@/lib/resolutions'
@@ -15,13 +18,14 @@ type GuideChatProps = {
   fill?: boolean
   onAddStep: (step: CoachStep) => boolean
   onSignIn: () => void
+  onUpgrade: () => void
 }
 
 export function SubscriberBadge() {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-medium normal-case tracking-normal text-white">
       <Lock className="size-2.5" aria-hidden />
-      Vizion Guide
+      Premium
     </span>
   )
 }
@@ -45,22 +49,31 @@ function fallbackIntro(t: T): GuideIntro {
   }
 }
 
-export function GuideChat({ resolution, pastel, isAuthenticated, fill, onAddStep, onSignIn }: GuideChatProps) {
+export function GuideChat({ resolution, pastel, isAuthenticated, fill, onAddStep, onSignIn, onUpgrade }: GuideChatProps) {
   const { t, lang } = useI18n()
   const greeting = t(`guide.q.${resolution.level ?? 2}` as TKey, { title: resolution.title })
+  const consent = useAiConsent()
+  const ensureSession = useAiSession()
+  // Kept in the browser: a reload must not use up another analysis.
+  const introKey = `${resolution.id}:${lang}:${resolution.title}`
+  const saved = storedIntro(introKey)
   const { data, error } = useSWR(
-    ['guide-intro', resolution.id, lang],
-    () =>
-      fetchIntro({
+    consent && !saved ? ['guide-intro', introKey] : null,
+    async () => {
+      if (!(await ensureSession())) throw new Error('No session')
+      const result = await fetchIntro({
         lang,
         title: resolution.title,
         text: resolution.text,
         level: levelDescription(t, resolution.level),
         goals: resolution.goals.slice(0, 1000),
-      }),
+      })
+      saveIntro(introKey, result)
+      return result
+    },
     { revalidateOnFocus: false, revalidateIfStale: false, revalidateOnReconnect: false, shouldRetryOnError: false },
   )
-  const intro = data ?? (error ? fallbackIntro(t) : null)
+  const intro = saved ?? data ?? (error ? fallbackIntro(t) : null)
 
   const openingText = [
     greeting,
@@ -101,9 +114,9 @@ export function GuideChat({ resolution, pastel, isAuthenticated, fill, onAddStep
             </span>
           </AssistantBubble>
         </>
-      ) : (
+      ) : consent ? (
         <TypingIndicator label={t('guide.analyzing')} />
-      )}
+      ) : null}
     </>
   )
 
@@ -118,6 +131,7 @@ export function GuideChat({ resolution, pastel, isAuthenticated, fill, onAddStep
       openingText={openingText}
       onAddStep={onAddStep}
       onSignIn={onSignIn}
+      onUpgrade={onUpgrade}
     />
   )
 }

@@ -1,31 +1,36 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { UIMessage } from 'ai'
 import { AnimatePresence, motion } from 'motion/react'
-import { Lock, Trophy, X } from 'lucide-react'
+import { Sparkles, Trophy, UserPlus, X } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { endDate, targetCheckIns, type Pastel, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
 import { ChatBox } from './chat-box'
-import { SubscriberBadge } from './guide-chat'
+import { setAiConsent, useAiConsent } from '@/lib/ai-consent'
+import { AiConsentCard } from '../ai-consent-card'
 
 type CompletionOverlayProps = {
   resolution: Resolution | null
   pastel: Pastel | null
+  signedIn: boolean
   subscribed: boolean
+  /** Another window is open on top: Escape belongs to it. */
+  paused: boolean
   guideMessageCount: number
   debriefMessages: UIMessage[]
   onDebriefChange: (messages: UIMessage[]) => void
   onClose: (succeeded: boolean | null) => void
   onSubscribe: () => void
+  onSignIn: () => void
 }
 
 export function CompletionOverlay(props: CompletionOverlayProps) {
-  const { resolution, pastel, onClose } = props
+  const { resolution, pastel, paused, onClose } = props
 
   useEffect(() => {
-    if (!resolution) return
+    if (!resolution || paused) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose(null)
     window.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
@@ -33,7 +38,7 @@ export function CompletionOverlay(props: CompletionOverlayProps) {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
     }
-  }, [resolution, onClose])
+  }, [resolution, paused, onClose])
 
   return (
     <AnimatePresence>
@@ -55,7 +60,7 @@ export function CompletionOverlay(props: CompletionOverlayProps) {
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className="relative m-auto w-full max-w-2xl"
           >
-            <Content {...props} resolution={resolution} pastel={pastel} />
+            <Content key={resolution.id} {...props} resolution={resolution} pastel={pastel} />
           </motion.div>
         </motion.div>
       )}
@@ -66,21 +71,25 @@ export function CompletionOverlay(props: CompletionOverlayProps) {
 function Content({
   resolution,
   pastel,
+  signedIn,
   subscribed,
   guideMessageCount,
   debriefMessages,
   onDebriefChange,
   onClose,
   onSubscribe,
+  onSignIn,
 }: CompletionOverlayProps & { resolution: Resolution; pastel: Pastel }) {
   const { t, formatDate } = useI18n()
   const target = targetCheckIns(resolution)
   const percent = target ? Math.min(100, Math.round((resolution.checkIns / target) * 100)) : 0
   const end = endDate(resolution)
-  const friction = resolution.friction ? t(`friction.${resolution.friction}`) : null
+  const consent = useAiConsent()
+  // Nothing is sent before this click.
+  const [started, setStarted] = useState(debriefMessages.length > 0)
 
   return (
-    <div className="flex flex-col gap-6 rounded-[2rem] border border-neutral-200/80 bg-white p-6 shadow-2xl shadow-neutral-950/10 sm:p-10">
+    <div className="flex flex-col gap-6 rounded-[2rem] border border-neutral-200/80 bg-white p-6 shadow-2xl shadow-black/10 sm:p-10">
       <button
         type="button"
         onClick={() => onClose(null)}
@@ -91,7 +100,7 @@ function Content({
       </button>
 
       <div className="flex flex-col items-start gap-4">
-        <span className="flex size-12 items-center justify-center rounded-2xl" style={{ backgroundColor: pastel.bg, color: pastel.ink }}>
+        <span className="on-pastel flex size-12 items-center justify-center rounded-2xl" style={{ backgroundColor: pastel.bg, color: pastel.ink }}>
           <Trophy className="size-5" aria-hidden />
         </span>
         <p className="text-xs uppercase tracking-[0.3em] text-neutral-400">
@@ -102,7 +111,7 @@ function Content({
         </h2>
       </div>
 
-      <dl className="grid grid-cols-2 gap-4 rounded-2xl p-5 sm:grid-cols-4" style={{ backgroundColor: pastel.bg, color: pastel.ink }}>
+      <dl className="on-pastel grid grid-cols-2 gap-4 rounded-2xl p-5 sm:grid-cols-4" style={{ backgroundColor: pastel.bg, color: pastel.ink }}>
         {[
           { label: t('done.progress'), value: `${percent} %` },
           { label: t('done.checkins'), value: `${resolution.checkIns}${target ? ` / ${target}` : ''}` },
@@ -116,45 +125,47 @@ function Content({
         ))}
       </dl>
 
-      {(friction || resolution.notes) && (
-        <div className="flex flex-col gap-2 text-sm leading-relaxed text-neutral-600">
-          {friction && (
-            <p>
-              <span className="font-medium text-neutral-900">{t('done.friction')}</span>
-              {friction}
-            </p>
-          )}
-          {resolution.notes && (
-            <p>
-              <span className="font-medium text-neutral-900">{t('done.notes')}</span>
-              {resolution.notes}
-            </p>
-          )}
-        </div>
+      {resolution.notes && (
+        <p className="text-sm leading-relaxed text-neutral-600">
+          <span className="font-medium text-neutral-900">{t('done.notes')}</span>
+          {resolution.notes}
+        </p>
       )}
 
       <section aria-labelledby="ai-debrief" className="flex flex-col gap-3">
-        <h3 id="ai-debrief" className="flex items-center justify-between text-xs uppercase tracking-[0.2em] text-neutral-400">
+        <h3 id="ai-debrief" className="text-xs uppercase tracking-[0.2em] text-neutral-400">
           {t('done.debrief')}
-          <SubscriberBadge />
         </h3>
-        {subscribed ? (
-          <ChatBox
-            resolution={resolution}
-            pastel={pastel}
-            mode="debrief"
-            initialMessages={debriefMessages}
-            onMessagesChange={onDebriefChange}
-            autoPrompt={t('done.autoPrompt')}
-          />
-        ) : (
+        {!signedIn ? (
           <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-neutral-200 p-5">
-            <p className="text-sm text-neutral-600">{t('done.pitch')}</p>
-            <GhostButton size="sm" variant="fill" onClick={onSubscribe} className="border-neutral-200">
-              <Lock className="size-3.5" aria-hidden />
-              {t('done.unlock')}
+            <p className="text-sm text-neutral-600">{t('done.guest')}</p>
+            <GhostButton size="sm" variant="fill" onClick={onSignIn} className="border-neutral-200">
+              <UserPlus className="size-3.5" aria-hidden />
+              {t('coach.limit.cta')}
             </GhostButton>
           </div>
+        ) : !started ? (
+          <div className="flex flex-col items-start gap-3 rounded-2xl border border-dashed border-neutral-200 p-5">
+            {!subscribed && <p className="text-sm text-neutral-600">{t('done.startHint')}</p>}
+            <GhostButton size="sm" variant="fill" onClick={() => setStarted(true)} className="border-neutral-200">
+              <Sparkles className="size-3.5" aria-hidden />
+              {t('done.start')}
+            </GhostButton>
+          </div>
+        ) : !consent ? (
+          <AiConsentCard onAccept={() => setAiConsent(true)} />
+        ) : (
+          <>
+            <ChatBox
+              resolution={resolution}
+              pastel={pastel}
+              initialMessages={debriefMessages}
+              onMessagesChange={onDebriefChange}
+              autoPrompt={t('done.autoPrompt')}
+              onUpgrade={onSubscribe}
+            />
+            <p className="text-[11px] text-neutral-400">{t('ai.disclaimer')}</p>
+          </>
         )}
       </section>
 

@@ -6,6 +6,8 @@
 
 @theme {
   --color-canvas: #f9fafb;
+  /* Darker than Tailwind's default: secondary text stays readable on white. */
+  --color-neutral-400: #737373;
   --color-card-ink: #18181b;
   --color-sage: #e3efe8;
   --color-sage-ink: var(--color-card-ink);
@@ -175,6 +177,64 @@
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
   }
+}
+
+/* Dark theme: the app is written with white/neutral classes, so the palette itself is flipped. */
+.dark {
+  --color-white: #1a1a1e;
+  --color-neutral-50: #222227;
+  --color-neutral-100: #2a2a30;
+  --color-neutral-200: #3a3a42;
+  --color-neutral-300: #53535c;
+  --color-neutral-400: #8e8e97;
+  --color-neutral-500: #a8a8b0;
+  --color-neutral-600: #c3c3ca;
+  --color-neutral-700: #d6d6db;
+  --color-neutral-800: #e6e6ea;
+  --color-neutral-900: #f2f2f4;
+  --color-neutral-950: #fafafa;
+  --color-canvas: #101013;
+  --color-sage: #1d2b23;
+  --color-lavender: #241f35;
+  --color-blush: #331f21;
+  --color-card-ink: #f2f2f4;
+  --color-sage-ink: #f2f2f4;
+  --color-lavender-ink: #f2f2f4;
+  --color-blush-ink: #f2f2f4;
+  --color-sky-ink: #f2f2f4;
+  --color-amber-ink: #f2f2f4;
+  --background: #101013;
+}
+
+/* Pastel surfaces stay light in both themes, with everything inside them. */
+.dark .on-pastel {
+  --color-white: #fff;
+  --color-neutral-50: #fafafa;
+  --color-neutral-100: #f5f5f5;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-400: #737373;
+  --color-neutral-500: #626262;
+  --color-neutral-600: #525252;
+  --color-neutral-700: #404040;
+  --color-neutral-800: #262626;
+  --color-neutral-900: #171717;
+  --color-neutral-950: #0a0a0a;
+  --color-sage: #e3efe8;
+  --color-lavender: #eae6f5;
+  --color-blush: #f9e4e4;
+  color-scheme: light;
+  --color-card-ink: #18181b;
+  --color-sage-ink: #18181b;
+  --color-lavender-ink: #18181b;
+  --color-blush-ink: #18181b;
+  --color-sky-ink: #18181b;
+  --color-amber-ink: #18181b;
+}
+
+.dark [style*='paper.webp'] {
+  background-color: #34343a;
+  background-blend-mode: multiply;
 }
 
 @layer base {

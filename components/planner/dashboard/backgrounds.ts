@@ -1,14 +1,10 @@
 import type { CSSProperties } from 'react'
 
-export type BackgroundChoice =
-  | { kind: 'plain' }
-  | { kind: 'paper' }
-  | { kind: 'dawn' }
-  | { kind: 'custom'; url: string }
+export type BackgroundChoice = { kind: 'plain' } | { kind: 'paper' } | { kind: 'dawn' }
 
 export const BACKGROUND_PRESETS: { kind: 'plain' | 'paper' | 'dawn'; label: string; style: CSSProperties }[] = [
   { kind: 'plain', label: 'Uni', style: { backgroundColor: 'var(--color-canvas)' } },
-  { kind: 'paper', label: 'Papier', style: { backgroundImage: 'url(/wallpapers/paper.png)' } },
+  { kind: 'paper', label: 'Papier', style: { backgroundImage: 'url(/wallpapers/paper.webp)' } },
   {
     kind: 'dawn',
     label: 'Aube',
@@ -20,6 +16,5 @@ export const BACKGROUND_PRESETS: { kind: 'plain' | 'paper' | 'dawn'; label: stri
 ]
 
 export function backgroundStyle(choice: BackgroundChoice): CSSProperties {
-  if (choice.kind === 'custom') return { backgroundImage: `url(${choice.url})` }
   return BACKGROUND_PRESETS.find((p) => p.kind === choice.kind)?.style ?? {}
 }

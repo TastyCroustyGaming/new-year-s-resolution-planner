@@ -172,7 +172,7 @@ export function CanvasView({ resolutions, colorRules, selectedId, onSelect, onOp
           panning ? 'cursor-grabbing' : 'cursor-grab',
         )}
         style={{
-          backgroundImage: 'radial-gradient(circle, rgb(212 212 212) 1px, transparent 1px)',
+          backgroundImage: 'radial-gradient(circle, var(--color-neutral-300) 1px, transparent 1px)',
           backgroundSize: `${GRID * zoom}px ${GRID * zoom}px`,
           backgroundPosition: `${view.x}px ${view.y}px`,
         }}
@@ -207,7 +207,7 @@ export function CanvasView({ resolutions, colorRules, selectedId, onSelect, onOp
         <span className="truncate">{t('canvas.hint')}</span>
       </p>
 
-      <div className="absolute bottom-4 right-4 flex items-center gap-0.5 rounded-full border border-neutral-200/80 bg-white/95 p-1 shadow-lg shadow-neutral-900/5">
+      <div className="absolute bottom-4 right-4 flex items-center gap-0.5 rounded-full border border-neutral-200/80 bg-white/95 p-1 shadow-lg shadow-black/5">
         <ToolbarButton label={t('canvas.zoomOut')} onClick={() => zoomFromCenter(-0.1)} disabled={zoom <= MIN_ZOOM}>
           <Minus className="size-4" aria-hidden />
         </ToolbarButton>
@@ -322,7 +322,7 @@ function CanvasNode({ resolution, pastel, position, selected, onSelect, onOpen, 
       whileDrag={{ scale: 1.04, rotate: -1, zIndex: 20, cursor: 'grabbing' }}
       style={{ x, y, width: NODE_W, backgroundColor: pastel.bg, color: pastel.ink }}
       className={cn(
-        'pointer-events-auto absolute left-0 top-0 flex cursor-grab touch-none select-none flex-col gap-2 rounded-2xl border p-4 shadow-[0_12px_32px_-18px_rgba(0,0,0,0.35)] outline-none transition-[box-shadow,border-color] duration-200 focus-visible:ring-2 focus-visible:ring-neutral-900/40',
+        'on-pastel pointer-events-auto absolute left-0 top-0 flex cursor-grab touch-none select-none flex-col gap-2 rounded-2xl border p-4 shadow-[0_12px_32px_-18px_rgba(0,0,0,0.35)] outline-none transition-[box-shadow,border-color] duration-200 focus-visible:ring-2 focus-visible:ring-neutral-900/40',
         selected
           ? 'z-10 border-neutral-900 shadow-[0_0_0_3px_rgba(24,24,27,0.12),0_16px_36px_-18px_rgba(0,0,0,0.4)]'
           : 'border-black/5',

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "npx --yes tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.122",

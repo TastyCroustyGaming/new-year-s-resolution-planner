@@ -6,6 +6,9 @@ import { ListTodo, Loader2, Plus, Sparkles, Target, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
 import { createResolution, LEVELS, type OnboardingLevel, type Resolution } from '@/lib/resolutions'
+import { setAiConsent, useAiConsent } from '@/lib/ai-consent'
+import { useAiSession } from '@/lib/ai-session'
+import { AiConsentCard } from '../ai-consent-card'
 import { GhostButton } from '../ghost-button'
 
 type Kind = 'resolution' | 'task'
@@ -30,7 +33,7 @@ export function AddMenu({ existingTitles, onAdd }: AddMenuProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
               transition={{ duration: 0.2 }}
-              className="flex flex-col gap-1 rounded-2xl border border-neutral-200/80 bg-white p-1.5 shadow-xl shadow-neutral-950/10"
+              className="flex flex-col gap-1 rounded-2xl border border-neutral-200/80 bg-white p-1.5 shadow-xl shadow-black/10"
             >
               {[
                 { k: 'resolution' as const, label: t('add.newRes'), icon: Target },
@@ -58,7 +61,7 @@ export function AddMenu({ existingTitles, onAdd }: AddMenuProps) {
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((o) => !o)}
           aria-label={t('common.add')}
-          className="flex h-12 items-center gap-2 rounded-full bg-neutral-900 px-4 sm:px-5 text-sm font-medium text-white shadow-lg shadow-neutral-950/20 transition-all duration-300 ease-in-out hover:bg-neutral-700"
+          className="flex h-12 items-center gap-2 rounded-full bg-neutral-900 px-4 sm:px-5 text-sm font-medium text-white shadow-lg shadow-black/20 transition-all duration-300 ease-in-out hover:bg-neutral-700"
         >
           <Plus className={cn('size-4 transition-transform duration-300', menuOpen && 'rotate-45')} aria-hidden />
           <span className="hidden sm:inline">{t('common.add')}</span>
@@ -101,6 +104,9 @@ function AddModal({
   const [inspiring, setInspiring] = useState(false)
   const [inspireError, setInspireError] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const consent = useAiConsent()
+  const ensureSession = useAiSession()
+  const [asking, setAsking] = useState(false)
   const isTask = kind === 'task'
 
   useEffect(() => {
@@ -114,6 +120,7 @@ function AddModal({
     setInspiring(true)
     setInspireError(false)
     try {
+      if (!(await ensureSession())) throw new Error()
       const res = await fetch('/api/inspire', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -140,7 +147,7 @@ function AddModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex overflow-y-auto bg-neutral-950/20 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex overflow-y-auto bg-black/20 p-4 dark:bg-black/60 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.form
@@ -156,7 +163,7 @@ function AddModal({
           e.preventDefault()
           submit()
         }}
-        className="relative m-auto flex w-full max-w-lg flex-col gap-5 rounded-3xl border border-neutral-200/80 bg-white p-7 shadow-2xl shadow-neutral-950/10"
+        className="relative m-auto flex w-full max-w-lg flex-col gap-5 rounded-3xl border border-neutral-200/80 bg-white p-7 shadow-2xl shadow-black/10"
       >
         <button
           type="button"
@@ -198,13 +205,22 @@ function AddModal({
               <GhostButton
                 variant="outline"
                 size="sm"
-                onClick={inspire}
+                onClick={() => (consent ? inspire() : setAsking(true))}
                 disabled={inspiring}
                 className="self-start border-neutral-200"
               >
                 {inspiring ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}
                 {inspiring ? t('add.inspiring') : t('add.inspire')}
               </GhostButton>
+              {asking && !consent && (
+                <AiConsentCard
+                  onAccept={() => {
+                    setAiConsent(true)
+                    setAsking(false)
+                    inspire()
+                  }}
+                />
+              )}
               {inspireError && <p className="text-xs text-red-600">{t('add.inspireError')}</p>}
               {ideas.length > 0 && (
                 <ul className="flex flex-col gap-1.5" aria-label={t('add.ideas')}>
