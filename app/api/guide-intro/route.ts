@@ -1,13 +1,12 @@
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
+import { LANG_CODES, LANGUAGE_NAMES } from '@/lib/languages'
 import { guideModel } from '@/lib/ai'
 
 export const maxDuration = 30
 
-const LANGUAGE_NAMES = { fr: 'French', en: 'English', de: 'German' } as const
-
 const inputSchema = z.object({
-  lang: z.enum(['fr', 'en', 'de']),
+  lang: z.enum(LANG_CODES),
   title: z.string().max(200),
   text: z.string().max(1000),
   level: z.string().max(80),

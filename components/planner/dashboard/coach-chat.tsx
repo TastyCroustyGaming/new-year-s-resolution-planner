@@ -3,17 +3,21 @@
 import { useEffect, useRef, useState } from 'react'
 import type { UIMessage } from 'ai'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowUp, Check, Clock, Plus, UserPlus } from 'lucide-react'
+import { ArrowUp, Check, Clock, Plus, UserPlus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { LOCALES, useI18n, type TKey } from '@/lib/i18n'
 import { endDate, targetCheckIns, type Pastel, type Resolution } from '@/lib/resolutions'
 import { existingSteps, type CoachStep } from '@/lib/coach-steps'
 import { AssistantBubble, levelDescription } from './chat-box'
+import { chatOf, chatSession, countInteraction, dismissInvite, updateChat, useCoachStore } from '@/lib/coach-store'
 
 export type CoachPersona = 'pragmatique' | 'bienveillant' | 'sans_pitie'
 
 const PERSONAS: CoachPersona[] = ['pragmatique', 'bienveillant', 'sans_pitie']
 const VISITOR_LIMIT = 6
+const INVITE_AFTER = 3
+const SUGGESTION_COUNT = 3
+const FALLBACK_SUGGESTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `coach.chip.${n}` as TKey)
 
 type StepData = CoachStep & { added?: boolean }
 type StepPart = { type: 'data-step'; id: string; data: StepData }
@@ -22,8 +26,7 @@ type CoachChatProps = {
   resolution: Resolution
   pastel: Pastel
   isAuthenticated: boolean
-  initialMessages: UIMessage[]
-  onMessagesChange: (messages: UIMessage[]) => void
+  fill?: boolean
   opening: React.ReactNode
   openingText: string
   onAddStep: (step: CoachStep) => boolean
@@ -42,31 +45,40 @@ export function CoachChat({
   resolution,
   pastel,
   isAuthenticated,
-  initialMessages,
-  onMessagesChange,
+  fill = false,
   opening,
   openingText,
   onAddStep,
   onSignIn,
 }: CoachChatProps) {
   const { t, lang } = useI18n()
-  const [messages, setMessages] = useState<UIMessage[]>(initialMessages)
+  const store = useCoachStore()
+  const chat = chatOf(store, resolution.id)
+  const { messages, busy, error } = chat
   const [persona, setPersona] = useState<CoachPersona>('pragmatique')
   const [input, setInput] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const userCount = messages.filter((m) => m.role === 'user').length
   const limitReached = !isAuthenticated && userCount >= VISITOR_LIMIT
+  const showInvite = !isAuthenticated && !limitReached && !store.inviteDismissed && store.interactions >= INVITE_AFTER && !busy
 
-  useEffect(() => {
-    onMessagesChange(messages)
-  }, [messages, onMessagesChange])
+  // Suggestions from the last reply come first, completed by unused defaults.
+  const sent = new Set(messages.filter((m) => m.role === 'user').map(messageText))
+  const suggestions = [
+    ...new Set([
+      ...(chat.suggestionsLang === lang ? chat.suggestions : []),
+      ...FALLBACK_SUGGESTIONS.map((key) => t(key)),
+    ]),
+  ]
+    .filter((s) => !sent.has(s))
+    .slice(0, SUGGESTION_COUNT)
 
+  // With no message yet, stay at the top so that the greeting remains visible.
   useEffect(() => {
+    if (messages.length === 0) return
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
-  }, [messages.length, busy, error])
+  }, [messages.length, busy, error, showInvite])
 
   function resolutionContext() {
     const end = endDate(resolution)
@@ -87,12 +99,14 @@ export function CoachChat({
   async function send(raw: string) {
     const text = raw.trim()
     if (!text || busy || limitReached) return
+    const id = resolution.id
+    const stillCurrent = chatSession()
     const userMessage: UIMessage = { id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text }] }
     const next = [...messages, userMessage]
-    setMessages(next)
+    updateChat(id, () => ({ messages: next, busy: true, error: null }))
+    countInteraction()
     setInput('')
-    setError(null)
-    setBusy(true)
+    const fail = (message: string) => stillCurrent() && updateChat(id, () => ({ busy: false, error: message }))
     try {
       const res = await fetch('/api/coach', {
         method: 'POST',
@@ -110,7 +124,7 @@ export function CoachChat({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(res.status === 429 && typeof data.error === 'string' ? data.error : t('guide.error'))
+        fail(res.status === 429 && typeof data.error === 'string' ? data.error : t('guide.error'))
         return
       }
       const steps: CoachStep[] = Array.isArray(data.steps) ? data.steps : []
@@ -122,21 +136,25 @@ export function CoachChat({
           ...steps.map((s) => ({ type: 'data-step' as const, id: crypto.randomUUID(), data: { ...s, added: false } })),
         ],
       }
-      setMessages((current) => [...current, reply])
+      if (!stillCurrent()) return
+      updateChat(id, (current) => ({
+        messages: [...current.messages, reply],
+        suggestions: Array.isArray(data.suggestions) ? data.suggestions.map(String) : [],
+        suggestionsLang: lang,
+        busy: false,
+      }))
     } catch {
-      setError(t('guide.error'))
-    } finally {
-      setBusy(false)
+      fail(t('guide.error'))
     }
   }
 
   function addStep(messageId: string, partId: string, step: CoachStep) {
     if (!onAddStep(step)) {
-      setError(t('coach.step.full'))
+      updateChat(resolution.id, () => ({ error: t('coach.step.full') }))
       return
     }
-    setMessages((current) =>
-      current.map((m) =>
+    updateChat(resolution.id, (current) => ({
+      messages: current.messages.map((m) =>
         m.id !== messageId
           ? m
           : {
@@ -148,15 +166,21 @@ export function CoachChat({
               ),
             },
       ),
-    )
+    }))
   }
 
   return (
-    <div className="flex min-h-[26rem] flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-neutral-50/60 lg:max-h-[min(36rem,calc(100dvh-16rem))]">
+    <div
+      className={cn(
+        // A fixed height: the messages scroll inside, the composer never gets clipped.
+        'flex h-[min(34rem,80dvh)] min-h-[24rem] flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-neutral-50/60',
+        fill && 'lg:h-full lg:min-h-0 lg:flex-1',
+      )}
+    >
       <div
         role="radiogroup"
         aria-label={t('coach.persona.aria')}
-        className="flex gap-1 border-b border-neutral-200/80 bg-white p-1.5"
+        className="flex shrink-0 gap-1 border-b border-neutral-200/80 bg-white p-1.5"
       >
         {PERSONAS.map((p) => {
           const active = persona === p
@@ -185,7 +209,7 @@ export function CoachChat({
         })}
       </div>
 
-      <div ref={scrollRef} className="flex min-h-40 flex-1 flex-col gap-3 overflow-y-auto p-3 scrollbar-subtle" aria-live="polite">
+      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 scrollbar-subtle" aria-live="polite">
         {opening}
         {messages.map((m) => {
           const text = messageText(m)
@@ -195,7 +219,7 @@ export function CoachChat({
                 key={m.id}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="max-w-[88%] self-end whitespace-pre-wrap rounded-2xl rounded-br-md bg-neutral-900 px-3.5 py-2.5 text-sm leading-relaxed text-white"
+                className="max-w-[88%] self-end whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-neutral-900 px-3.5 py-2.5 text-sm leading-relaxed text-white"
               >
                 <span className="sr-only">{t('guide.you')}</span>
                 {text}
@@ -218,6 +242,7 @@ export function CoachChat({
             {error}
           </p>
         )}
+        {showInvite && <SignInInvite onSignIn={onSignIn} />}
       </div>
 
       {limitReached ? (
@@ -227,17 +252,17 @@ export function CoachChat({
           <div
             role="group"
             aria-label={t('guide.chipsAria')}
-            className="flex gap-1.5 overflow-x-auto border-t border-neutral-200/80 bg-white px-2 pt-2 [scrollbar-width:none]"
+            className="flex shrink-0 flex-wrap gap-1.5 border-t border-neutral-200/80 bg-white px-2 pt-2"
           >
-            {(['coach.chip.1', 'coach.chip.2', 'coach.chip.3'] as const).map((key) => (
+            {suggestions.map((suggestion) => (
               <button
-                key={key}
+                key={suggestion}
                 type="button"
                 disabled={busy}
-                onClick={() => send(t(key))}
-                className="shrink-0 rounded-full border border-neutral-200 px-3 py-1.5 text-xs text-neutral-600 transition-all duration-300 ease-in-out hover:border-neutral-900 hover:text-neutral-900 disabled:opacity-40"
+                onClick={() => send(suggestion)}
+                className="max-w-full rounded-2xl text-left border border-neutral-200 px-3 py-1.5 text-xs text-neutral-600 transition-all duration-300 ease-in-out hover:border-neutral-900 hover:text-neutral-900 disabled:opacity-40"
               >
-                {t(key)}
+                {suggestion}
               </button>
             ))}
           </div>
@@ -247,7 +272,7 @@ export function CoachChat({
               e.preventDefault()
               send(input)
             }}
-            className="flex items-end gap-2 bg-white p-2"
+            className="flex shrink-0 items-end gap-2 bg-white p-2"
           >
             <label htmlFor={`coach-${resolution.id}`} className="sr-only">
               {t('guide.inputLabel')}
@@ -264,7 +289,7 @@ export function CoachChat({
                 }
               }}
               placeholder={t('guide.placeholder')}
-              className="max-h-28 min-h-10 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+              className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
             />
             <button
               type="submit"
@@ -276,7 +301,7 @@ export function CoachChat({
             </button>
           </form>
           {!isAuthenticated && (
-            <p className="bg-white px-4 pb-2 text-[11px] text-neutral-400">
+            <p className="shrink-0 bg-white px-4 pb-2 text-[11px] text-neutral-400">
               {t('coach.limit.remaining', { count: VISITOR_LIMIT - userCount })}
             </p>
           )}
@@ -289,8 +314,8 @@ export function CoachChat({
 function StepCard({ step, onAdd }: { step: StepData; onAdd: () => void }) {
   const { t } = useI18n()
   return (
-    <div className="flex flex-col gap-2.5 rounded-xl bg-white/80 p-3 text-neutral-900 shadow-sm shadow-neutral-950/5 sm:flex-row sm:items-center">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-white/80 p-3 text-neutral-900 shadow-sm shadow-neutral-950/5">
+      <div className="flex min-w-[9rem] flex-1 flex-col gap-0.5">
         <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-neutral-500">{t('coach.step.label')}</span>
         <span className="text-sm font-medium leading-snug">{step.title}</span>
         {step.duration && (
@@ -305,7 +330,7 @@ function StepCard({ step, onAdd }: { step: StepData; onAdd: () => void }) {
         onClick={onAdd}
         disabled={step.added}
         className={cn(
-          'flex shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-all duration-300 ease-in-out',
+          'flex grow items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-all duration-300 ease-in-out',
           step.added ? 'bg-emerald-50 text-emerald-700' : 'bg-neutral-900 text-white hover:bg-neutral-700',
         )}
       >
@@ -335,6 +360,37 @@ function CoachThinking({ pastel, label }: { pastel: Pastel; label: string }) {
           transition={{ duration: 1, repeat: Infinity, delay: i * 0.15, ease: 'easeInOut' }}
         />
       ))}
+    </motion.div>
+  )
+}
+
+function SignInInvite({ onSignIn }: { onSignIn: () => void }) {
+  const { t } = useI18n()
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="relative flex shrink-0 flex-col gap-2 rounded-2xl border border-neutral-200 bg-white p-3.5 shadow-sm"
+    >
+      <button
+        type="button"
+        onClick={dismissInvite}
+        aria-label={t('coach.invite.later')}
+        title={t('coach.invite.later')}
+        className="absolute right-2 top-2 rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
+      >
+        <X className="size-3.5" aria-hidden />
+      </button>
+      <p className="pr-7 text-sm font-medium text-neutral-900">{t('coach.invite.title')}</p>
+      <p className="text-xs leading-relaxed text-neutral-500">{t('coach.invite.text')}</p>
+      <button
+        type="button"
+        onClick={onSignIn}
+        className="flex items-center justify-center gap-2 self-start rounded-full bg-neutral-900 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-700"
+      >
+        <UserPlus className="size-3.5" aria-hidden />
+        {t('account.signIn')}
+      </button>
     </motion.div>
   )
 }

@@ -17,6 +17,8 @@ import { CapsuleView } from './capsule-view'
 import { AddMenu } from './add-menu'
 import { CompletionOverlay } from './completion-overlay'
 import { EditableText } from './editable-text'
+import { chatOf, useCoachStore } from '@/lib/coach-store'
+import { LanguageSwitcher } from '../language-switcher'
 import { backgroundStyle, type BackgroundChoice } from './backgrounds'
 import { DashboardTour, type TourStepId } from './dashboard-tour'
 
@@ -64,6 +66,7 @@ export function Dashboard({
   const [emailSettings, setEmailSettings] = useState<EmailSettings>({ enabled: false, email: '', day: 6, time: '09:00' })
   const [debriefId, setDebriefId] = useState<string | null>(null)
   const chats = useRef(new Map<string, UIMessage[]>())
+  const coachStore = useCoachStore()
   const premium = profile.isPremium
   const plan: Plan = premium ? 'premium' : 'free'
   const { banner, colorRules } = profile
@@ -81,7 +84,6 @@ export function Dashboard({
   const saveChat = useCallback((key: string, messages: UIMessage[]) => {
     chats.current.set(key, messages)
   }, [])
-  const onGuideChange = useCallback((m: UIMessage[]) => panelId && saveChat(`${panelId}-guide`, m), [panelId, saveChat])
   const onDebriefChange = useCallback(
     (m: UIMessage[]) => overlayResolution && saveChat(`${overlayResolution.id}-debrief`, m),
     [overlayResolution, saveChat],
@@ -146,6 +148,7 @@ export function Dashboard({
               Vizion<span className="text-neutral-300">.</span>
             </button>
             <div className="flex flex-wrap items-center gap-2">
+              <LanguageSwitcher />
               {view === 'resolutions' && <LayoutSwitcher layout={layout} onChange={setLayout} />}
               <button
                 type="button"
@@ -241,8 +244,6 @@ export function Dashboard({
               pastel={selected ? effectivePastel(selected, colorRules) : null}
               plan={plan}
               signedIn={signedIn}
-              chatMessages={selected ? (chats.current.get(`${selected.id}-guide`) ?? []) : []}
-              onChatChange={onGuideChange}
               onUpdate={onUpdate}
               onUpgrade={openUpgrade}
               onSignIn={openSignIn}
@@ -260,7 +261,7 @@ export function Dashboard({
         subscribed={premium}
         guideMessageCount={
           overlayResolution
-            ? (chats.current.get(`${overlayResolution.id}-guide`) ?? []).filter((m) => m.role === 'user').length
+            ? chatOf(coachStore, overlayResolution.id).messages.filter((m) => m.role === 'user').length
             : 0
         }
         debriefMessages={overlayResolution ? (chats.current.get(`${overlayResolution.id}-debrief`) ?? []) : []}

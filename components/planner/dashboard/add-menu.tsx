@@ -57,10 +57,11 @@ export function AddMenu({ existingTitles, onAdd }: AddMenuProps) {
           type="button"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((o) => !o)}
-          className="flex h-12 items-center gap-2 rounded-full bg-neutral-900 px-5 text-sm font-medium text-white shadow-lg shadow-neutral-950/20 transition-all duration-300 ease-in-out hover:bg-neutral-700"
+          aria-label={t('common.add')}
+          className="flex h-12 items-center gap-2 rounded-full bg-neutral-900 px-4 sm:px-5 text-sm font-medium text-white shadow-lg shadow-neutral-950/20 transition-all duration-300 ease-in-out hover:bg-neutral-700"
         >
           <Plus className={cn('size-4 transition-transform duration-300', menuOpen && 'rotate-45')} aria-hidden />
-          {t('common.add')}
+          <span className="hidden sm:inline">{t('common.add')}</span>
         </button>
       </div>
 
@@ -93,7 +94,7 @@ function AddModal({
   onClose: () => void
   onAdd: (r: Resolution) => void
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [text, setText] = useState('')
   const [level, setLevel] = useState<OnboardingLevel>(2)
   const [ideas, setIdeas] = useState<string[]>([])
@@ -116,7 +117,7 @@ function AddModal({
       const res = await fetch('/api/inspire', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ existing: existingTitles.slice(0, 50) }),
+        body: JSON.stringify({ lang, existing: existingTitles.slice(0, 50) }),
       })
       if (!res.ok) throw new Error()
       const data = (await res.json()) as { ideas: string[] }

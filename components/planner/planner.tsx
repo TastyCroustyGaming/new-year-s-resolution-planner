@@ -6,6 +6,7 @@ import { createResolution, PASTELS, type Capsule, type OnboardingLevel, type Res
 import { useAccount } from '@/lib/supabase/use-account'
 import type { AccountData } from '@/lib/supabase/sync'
 import { Progress } from './progress'
+import { clearCoachChats } from '@/lib/coach-store'
 import { StepLanding } from './step-landing'
 import { StepInput } from './step-input'
 import { StepRate } from './step-rate'
@@ -106,6 +107,7 @@ export function Planner() {
   }
 
   function restart() {
+    clearCoachChats()
     setResolutions([])
     setCapsules([])
     setLetter('')
@@ -120,7 +122,8 @@ export function Planner() {
 
   const transition = {
     initial: { opacity: 0, y: 12, filter: 'blur(4px)' },
-    animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
+    // A leftover `filter` would anchor fixed overlays to the page instead of the screen.
+    animate: { opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } },
     exit: { opacity: 0, y: -12, filter: 'blur(4px)' },
     transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as const },
   }

@@ -1,5 +1,6 @@
 import { ApiError, GoogleGenAI, Type, type Content, type FunctionDeclaration } from '@google/genai'
 import { z } from 'zod'
+import { LANG_CODES, LANGUAGE_NAMES } from '@/lib/languages'
 import { createClient } from '@/lib/supabase/server'
 import { checkRateLimit, clientIp, type RateLimit } from '@/lib/rate-limit'
 
@@ -26,12 +27,12 @@ const GLOBAL_LIMITS: RateLimit[] = [
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? process.env.API_KEY_GEMINI })
 
-const LANGUAGE_NAMES = { fr: 'French', en: 'English', de: 'German' } as const
-
 const RATE_LIMIT_MESSAGES = {
   fr: 'Le coach réfléchit à plein régime, réessaie dans quelques secondes.',
   en: 'The coach is thinking at full speed, try again in a few seconds.',
   de: 'Der Coach denkt auf Hochtouren, versuch es in ein paar Sekunden noch einmal.',
+  it: 'Il coach sta pensando a pieno regime, riprova tra qualche secondo.',
+  es: 'El coach está pensando a toda máquina, inténtalo de nuevo en unos segundos.',
 } as const
 
 const PERSONAS = {
@@ -45,7 +46,7 @@ const PERSONAS = {
 
 const requestSchema = z.object({
   persona: z.enum(['pragmatique', 'bienveillant', 'sans_pitie']),
-  lang: z.enum(['fr', 'en', 'de']),
+  lang: z.enum(LANG_CODES),
   messages: z
     .array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().min(1).max(4000) }))
     .min(1)
@@ -81,6 +82,16 @@ function extractText(content?: Content) {
     .flatMap((p) => (p.text && !p.thought ? [p.text] : []))
     .join('')
     .trim()
+}
+
+function splitSuggestions(raw: string) {
+  const [text, list = ''] = raw.split(/\[\[suggestions\]\]/i)
+  const suggestions = list
+    .split(/[|\n]/)
+    .map((s) => s.trim().slice(0, 80))
+    .filter(Boolean)
+    .slice(0, 3)
+  return { text: text.trim(), suggestions }
 }
 
 async function currentUserId() {
@@ -134,6 +145,8 @@ Strict rules:
 - Ultra-concise: 3 to 4 sentences maximum, or 3 short bullet points. It must read well on a phone screen. No headings, no bold, no long lists.
 - Zero theory: always include one micro-action the user can do today.
 - Often end with a short question that checks the user's commitment.
+- After your reply, end with one last line in exactly this form: [[suggestions]] first | second | third
+  These are 3 short messages (max 45 characters each, in ${LANGUAGE_NAMES[lang]}, written as the user) that the user could send next. They follow from your reply and differ from what the user already sent.
 - When you suggest a concrete step, also call the proposer_etape tool (at most 2 per reply) AND still write your short text reply.
 - Never propose a step that duplicates an existing step.
 - Use the context below to know where the user stands, but never recite it mechanically.
@@ -177,7 +190,7 @@ Live context of the active resolution:
       .filter((s) => s.title)
       .slice(0, 2)
 
-    let text = extractText(response.candidates?.[0]?.content)
+    let { text, suggestions } = splitSuggestions(extractText(response.candidates?.[0]?.content))
 
     const modelTurn = response.candidates?.[0]?.content
     if (!text && steps.length && modelTurn) {
@@ -199,13 +212,13 @@ Live context of the active resolution:
           maxOutputTokens: MAX_OUTPUT_TOKENS,
         },
       })
-      text = extractText(followUp.candidates?.[0]?.content)
+      ;({ text, suggestions } = splitSuggestions(extractText(followUp.candidates?.[0]?.content)))
     }
 
     if (!text && !steps.length) {
       return Response.json({ error: 'Empty reply' }, { status: 502 })
     }
-    return Response.json({ text, steps })
+    return Response.json({ text, steps, suggestions })
   } catch (error) {
     if (error instanceof ApiError && error.status === 429) {
       return Response.json({ error: RATE_LIMIT_MESSAGES[lang], rateLimited: true }, { status: 429 })

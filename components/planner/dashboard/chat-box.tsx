@@ -218,7 +218,7 @@ export function AssistantBubble({
       animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
       transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        'max-w-[92%] self-start whitespace-pre-wrap rounded-2xl rounded-bl-md px-3.5 py-2.5 text-sm leading-relaxed',
+        'max-w-[92%] self-start whitespace-pre-wrap break-words rounded-2xl rounded-bl-md px-3.5 py-2.5 text-sm leading-relaxed',
         className,
       )}
       style={{ backgroundColor: pastel.bg, color: pastel.ink }}
