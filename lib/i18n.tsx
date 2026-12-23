@@ -267,6 +267,7 @@ const DICT = {
     'Time capsules on the date of your choice',
     'Zeitkapseln zum Datum Ihrer Wahl',
   ],
+  'auth.premium.f4': ['Rappels par SMS (bientôt)', 'Text message reminders (coming soon)', 'SMS-Erinnerungen (bald)'],
   'auth.signin.eyebrow': ['Compte gratuit', 'Free account', 'Kostenloses Konto'],
   'auth.signin.title': ['Sauvegardez vos résolutions', 'Save your resolutions', 'Speichern Sie Ihre Vorsätze'],
   'auth.signin.desc': [
@@ -459,7 +460,9 @@ const DICT = {
   'settings.dataError': ['L’opération a échoué. Réessayez.', 'That did not work. Try again.', 'Das hat nicht geklappt. Versuchen Sie es erneut.'],
   'legal.privacy': ['Confidentialité', 'Privacy', 'Datenschutz'],
   'legal.notice': ['Mentions légales', 'Legal notice', 'Impressum'],
-  'reminder.title': ['Rappel par e-mail', 'E-mail reminder', 'E-Mail-Erinnerung'],
+  'reminder.title': ['Rappels', 'Reminders', 'Erinnerungen'],
+  'reminder.sms': ['Rappel par SMS', 'Text message reminder', 'SMS-Erinnerung'],
+  'reminder.sms.soon': ['Bientôt disponible, inclus avec Premium.', 'Coming soon, included with Premium.', 'Bald verfügbar, in Premium enthalten.'],
   'reminder.toggle': ['Un e-mail chaque {day} matin', 'An e-mail every {day} morning', 'Eine E-Mail jeden {day}morgen'],
   'reminder.note': ['Il reprend les titres de vos résolutions en cours. Envoyé à {email}, avec un lien pour arrêter.', 'It lists the titles of your open resolutions. Sent to {email}, with a link to stop.', 'Sie enthält die Titel Ihrer laufenden Vorsätze. Versand an {email}, mit Abmeldelink.'],
   'reminder.day': ['Jour du rappel', 'Reminder day', 'Erinnerungstag'],

@@ -101,7 +101,7 @@ export function AuthModal({ mode, signedIn, profile, onProfileChange, onClose, o
                   {t('auth.premium.title')}
                 </h2>
                 <ul className="mt-5 flex flex-col gap-2 text-sm text-neutral-600">
-                  {(['auth.premium.f1', 'auth.premium.f2', 'auth.premium.f3'] as const).map((f) => (
+                  {(['auth.premium.f1', 'auth.premium.f2', 'auth.premium.f3', 'auth.premium.f4'] as const).map((f) => (
                     <li key={f} className="flex gap-2">
                       <Check className="mt-0.5 size-4 shrink-0 text-neutral-900" aria-hidden />
                       {t(f)}

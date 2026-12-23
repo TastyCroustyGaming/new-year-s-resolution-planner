@@ -20,6 +20,23 @@ const dayName = (day: number, locale: string) =>
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 
+/** Announced for Premium. Nothing is sent and no phone number is asked for. */
+function SmsReminder() {
+  const { t } = useI18n()
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="flex cursor-not-allowed items-center justify-between gap-3 rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-400">
+        <span className="flex flex-wrap items-center gap-2">
+          {t('reminder.sms')}
+          <span className="rounded-full border border-neutral-200 px-2 py-0.5 text-xs text-neutral-500">Premium</span>
+        </span>
+        <Switch checked={false} onChange={() => {}} disabled />
+      </label>
+      <p className="text-xs text-neutral-400">{t('reminder.sms.soon')}</p>
+    </div>
+  )
+}
+
 /** Keeps the e-mail in the language chosen on this device. */
 export function useReminderLanguage({ signedIn, profile, onProfileChange }: Props) {
   const { lang } = useI18n()
@@ -117,6 +134,7 @@ export function ReminderSettings({ signedIn, profile, onProfileChange, onSignIn 
           </p>
         </>
       )}
+      <SmsReminder />
     </div>
   )
 }
