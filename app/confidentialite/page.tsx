@@ -29,7 +29,7 @@ export default function PrivacyPage() {
             abus.
           </li>
           <li>
-            <strong>Rappel par e-mail</strong> : seulement si vous l’activez. Chaque semaine, votre adresse e-mail, les titres de
+            <strong>Rappel par e-mail</strong> : seulement si vous l’activez. À la fréquence choisie, votre adresse e-mail, les titres de
             vos résolutions en cours et leur suivi sont transmis à Brevo pour composer et envoyer le message. Vous l’arrêtez dans
             les paramètres ou par le lien présent dans chaque e-mail.
           </li>
@@ -116,7 +116,7 @@ export default function PrivacyPage() {
               addresses for abuse prevention, and cookie-free visit statistics.
             </li>
             <li>
-              If you turn on the weekly reminder, your e-mail address and the titles and progress of your open resolutions are
+              If you turn on the e-mail reminder, your e-mail address and the titles and progress of your open resolutions are
               sent to Brevo (France), which may measure opens and clicks. You can stop it in the settings or from any reminder.
             </li>
             <li>

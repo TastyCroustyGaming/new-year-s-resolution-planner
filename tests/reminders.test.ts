@@ -7,7 +7,7 @@ import { safeEqual, unsubscribeToken } from '../lib/reminders/token'
 
 const monday = new Date('2027-01-04T07:00:00Z')
 const tuesday = new Date('2027-01-05T07:00:00Z')
-const row = { is_premium: false, reminder_day: 2, last_reminder_at: null as string | null }
+const row = { is_premium: false, reminder_day: 2, reminder_every: 1, last_reminder_at: null as string | null }
 
 test('free accounts are reminded on Monday, premium ones on the day they chose', () => {
   assert.equal(weekdayIn(monday), 1)
@@ -21,6 +21,15 @@ test('nobody is reminded twice in a few days, and a missed week is caught up', (
   assert.equal(isDue({ ...row, last_reminder_at: '2027-01-02T07:00:00Z' }, monday), false)
   assert.equal(isDue({ ...row, last_reminder_at: '2026-12-28T07:00:00Z' }, monday), true)
   assert.equal(isDue({ ...row, last_reminder_at: '2026-12-27T07:00:00Z' }, tuesday), true)
+})
+
+test('a reminder every two or four weeks waits that long, and is caught up too', () => {
+  const sent = (day: string) => ({ ...row, last_reminder_at: `${day}T07:00:00Z` })
+  assert.equal(isDue({ ...sent('2026-12-28'), reminder_every: 2 }, monday), false)
+  assert.equal(isDue({ ...sent('2026-12-21'), reminder_every: 2 }, monday), true)
+  assert.equal(isDue({ ...sent('2026-12-20'), reminder_every: 2 }, tuesday), true)
+  assert.equal(isDue({ ...sent('2026-12-14'), reminder_every: 4 }, monday), false)
+  assert.equal(isDue({ ...sent('2026-12-07'), reminder_every: 4 }, monday), true)
 })
 
 test('what people wrote cannot inject markup into the e-mail', () => {

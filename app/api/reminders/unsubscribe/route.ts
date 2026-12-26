@@ -32,7 +32,7 @@ export function GET(request: NextRequest) {
   if (!verify(request)) return invalid()
   return page(
     'Arrêter les rappels ?',
-    `${text('Stop the weekly reminders?')}<form method="post"><button style="background:#171717;color:#fff;border:0;border-radius:999px;padding:14px 28px;font-size:15px;cursor:pointer">Oui, arrêter · Yes, stop</button></form>`,
+    `${text('Stop the reminders?')}<form method="post"><button style="background:#171717;color:#fff;border:0;border-radius:999px;padding:14px 28px;font-size:15px;cursor:pointer">Oui, arrêter · Yes, stop</button></form>`,
   )
 }
 

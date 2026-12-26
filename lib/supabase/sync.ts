@@ -26,6 +26,8 @@ export type Profile = {
   remindersEnabled: boolean
   /** 0 is Sunday. Only Premium accounts choose it. */
   reminderDay: number
+  /** In weeks: 1, 2 or 4. */
+  reminderEvery: number
   reminderLang: Lang
 }
 
@@ -39,11 +41,17 @@ export const GUEST_PROFILE: Profile = {
   premiumInterest: false,
   remindersEnabled: false,
   reminderDay: 1,
+  reminderEvery: 1,
   reminderLang: 'fr',
 }
 
 const PENDING_KEY = 'vizion:pending-sync'
-const DB_DEFAULT_BANNER = 'Ne perdez pas de vue vos rêves'
+// The default title, in each language, is not one the person wrote.
+const DEFAULT_BANNERS = [
+  'Ne perdez pas de vue vos rêves',
+  'Keep your dreams in sight',
+  'Verlieren Sie Ihre Träume nicht aus den Augen',
+]
 const CANVAS_UNSET = 100
 
 const PASTEL_HEX: Record<string, string> = {
@@ -101,6 +109,7 @@ type ProfileRow = {
   premium_interest_at: string | null
   email_reminders_enabled: boolean
   reminder_day: number
+  reminder_every: number
   reminder_lang: Lang
 }
 
@@ -194,10 +203,11 @@ function rowToProfile(row: ProfileRow | null): Profile {
     avatarUrl: row.avatar_url,
     isPremium: row.is_premium,
     colorRules: rules,
-    banner: row.custom_banner_text && row.custom_banner_text !== DB_DEFAULT_BANNER ? row.custom_banner_text : null,
+    banner: row.custom_banner_text && !DEFAULT_BANNERS.includes(row.custom_banner_text) ? row.custom_banner_text : null,
     premiumInterest: row.premium_interest_at !== null,
     remindersEnabled: row.email_reminders_enabled,
     reminderDay: row.reminder_day,
+    reminderEvery: row.reminder_every ?? 1,
     reminderLang: row.reminder_lang,
   }
 }
@@ -215,6 +225,7 @@ export function profileFields(patch: Partial<Profile>) {
       reminders_consent_at: patch.remindersEnabled ? new Date().toISOString() : null,
     }),
     ...(patch.reminderDay !== undefined && { reminder_day: patch.reminderDay }),
+    ...(patch.reminderEvery !== undefined && { reminder_every: patch.reminderEvery }),
     ...(patch.reminderLang && { reminder_lang: patch.reminderLang }),
   }
 }

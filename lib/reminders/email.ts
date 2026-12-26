@@ -18,8 +18,8 @@ type Copy = {
 
 const COPY: Record<Lang, Copy> = {
   fr: {
-    subject: 'Vos résolutions : un petit point cette semaine ?',
-    title: 'Votre point de la semaine',
+    subject: 'Vos résolutions : un petit point ?',
+    title: 'Où en êtes-vous ?',
     intro: 'Deux minutes suffisent : notez ce que vous avez fait, même si c’est peu.',
     never: 'pas encore de point de suivi',
     today: 'point fait aujourd’hui',
@@ -32,8 +32,8 @@ const COPY: Record<Lang, Copy> = {
     privacy: 'Confidentialité',
   },
   en: {
-    subject: 'Your resolutions: a quick check-in this week?',
-    title: 'Your weekly check-in',
+    subject: 'Your resolutions: a quick check-in?',
+    title: 'Your check-in',
     intro: 'Two minutes is enough: note what you did, even if it was small.',
     never: 'no check-in yet',
     today: 'checked in today',
@@ -46,8 +46,8 @@ const COPY: Record<Lang, Copy> = {
     privacy: 'Privacy',
   },
   de: {
-    subject: 'Ihre Vorsätze: diese Woche kurz Bilanz ziehen?',
-    title: 'Ihr Wochen-Check-in',
+    subject: 'Ihre Vorsätze: kurz Bilanz ziehen?',
+    title: 'Ihr Check-in',
     intro: 'Zwei Minuten genügen: Notieren Sie, was Sie getan haben, auch wenn es wenig war.',
     never: 'noch kein Check-in',
     today: 'heute eingecheckt',
@@ -60,8 +60,8 @@ const COPY: Record<Lang, Copy> = {
     privacy: 'Datenschutz',
   },
   it: {
-    subject: 'I tuoi propositi: facciamo il punto questa settimana?',
-    title: 'Il tuo punto della settimana',
+    subject: 'I tuoi propositi: facciamo il punto?',
+    title: 'A che punto sei?',
     intro: 'Bastano due minuti: annota cosa hai fatto, anche se è poco.',
     never: 'nessun aggiornamento per ora',
     today: 'aggiornato oggi',
@@ -74,8 +74,8 @@ const COPY: Record<Lang, Copy> = {
     privacy: 'Privacy',
   },
   es: {
-    subject: 'Tus propósitos: ¿hacemos balance esta semana?',
-    title: 'Tu balance de la semana',
+    subject: 'Tus propósitos: ¿hacemos balance?',
+    title: '¿Cómo vas?',
     intro: 'Bastan dos minutos: anota lo que has hecho, aunque sea poco.',
     never: 'aún sin seguimiento',
     today: 'anotado hoy',

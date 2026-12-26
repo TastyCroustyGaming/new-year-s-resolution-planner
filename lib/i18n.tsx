@@ -67,6 +67,7 @@ const DICT = {
 
 
   'dash.banner': ['Ne perdez pas de vue vos rêves', 'Keep your dreams in sight', 'Verlieren Sie Ihre Träume nicht aus den Augen'],
+  'dash.banner.mine': ['Ne perdez pas de vue : {goals}', 'Keep in sight: {goals}', 'Im Blick behalten: {goals}'],
   'dash.bannerLabel': ['Titre du dashboard', 'Dashboard title', 'Dashboard-Titel'],
   'dash.resolutions': ['Résolutions', 'Resolutions', 'Vorsätze'],
   'dash.completed': ['Complétées', 'Completed', 'Erledigt'],
@@ -463,10 +464,14 @@ const DICT = {
   'reminder.title': ['Rappels', 'Reminders', 'Erinnerungen'],
   'reminder.sms': ['Rappel par SMS', 'Text message reminder', 'SMS-Erinnerung'],
   'reminder.sms.soon': ['Bientôt disponible, inclus avec Premium.', 'Coming soon, included with Premium.', 'Bald verfügbar, in Premium enthalten.'],
-  'reminder.toggle': ['Un e-mail chaque {day} matin', 'An e-mail every {day} morning', 'Eine E-Mail jeden {day}morgen'],
+  'reminder.toggle': ['Un e-mail le {day} matin', 'An e-mail on {day} morning', 'Eine E-Mail am {day}morgen'],
   'reminder.note': ['Il reprend les titres de vos résolutions en cours. Envoyé à {email}, avec un lien pour arrêter.', 'It lists the titles of your open resolutions. Sent to {email}, with a link to stop.', 'Sie enthält die Titel Ihrer laufenden Vorsätze. Versand an {email}, mit Abmeldelink.'],
+  'reminder.every': ['Fréquence', 'How often', 'Häufigkeit'],
+  'reminder.every.1': ['Chaque semaine', 'Every week', 'Jede Woche'],
+  'reminder.every.2': ['Toutes les 2 semaines', 'Every 2 weeks', 'Alle 2 Wochen'],
+  'reminder.every.4': ['Toutes les 4 semaines', 'Every 4 weeks', 'Alle 4 Wochen'],
   'reminder.day': ['Jour du rappel', 'Reminder day', 'Erinnerungstag'],
-  'reminder.guest': ['Connectez-vous pour recevoir un rappel chaque semaine.', 'Sign in to get a weekly reminder.', 'Melden Sie sich an, um eine wöchentliche Erinnerung zu erhalten.'],
+  'reminder.guest': ['Connectez-vous pour recevoir un rappel par e-mail.', 'Sign in to get an e-mail reminder.', 'Melden Sie sich an, um eine Erinnerung per E-Mail zu erhalten.'],
   'reminder.test': ['Recevoir un exemple maintenant', 'Send me an example now', 'Jetzt ein Beispiel erhalten'],
   'reminder.sent': ['Envoyé à {email}. Regardez aussi dans les indésirables.', 'Sent to {email}. Check your spam folder too.', 'An {email} gesendet. Sehen Sie auch im Spam-Ordner nach.'],
   'reminder.nothing': ['Ajoutez d’abord une résolution à suivre.', 'Add a resolution to follow first.', 'Fügen Sie zuerst einen Vorsatz hinzu.'],
@@ -476,7 +481,7 @@ const DICT = {
   'reminder.card.text': ['Un court e-mail avec les titres de vos résolutions, pour faire le point. Vous l’arrêtez quand vous voulez.', 'A short e-mail with the titles of your resolutions, to check in. Stop it whenever you like.', 'Eine kurze E-Mail mit den Titeln Ihrer Vorsätze zum Bilanzziehen. Jederzeit abbestellbar.'],
   'reminder.card.yes': ['Oui, rappelez-moi', 'Yes, remind me', 'Ja, erinnern Sie mich'],
   'reminder.card.no': ['Non merci', 'No thanks', 'Nein danke'],
-  'reminder.card.done': ['C’est activé. Vous pouvez l’arrêter dans les paramètres.', 'It is on. You can stop it in the settings.', 'Aktiviert. Sie können sie in den Einstellungen abschalten.'],
+  'reminder.card.done': ['C’est activé. Fréquence et arrêt dans les paramètres.', 'It is on. Change how often, or stop it, in the settings.', 'Aktiviert. Häufigkeit ändern oder abschalten in den Einstellungen.'],
 } satisfies Record<string, readonly [string, string, string]>
 
 export type TKey = keyof typeof DICT

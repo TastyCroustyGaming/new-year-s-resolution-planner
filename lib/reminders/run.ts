@@ -16,7 +16,7 @@ export async function sendDueReminders(supabase: SupabaseClient, config: MailCon
   const notRecent = `last_reminder_at.is.null,last_reminder_at.lt.${cutoff}`
   const { data, error } = await supabase
     .from('profiles')
-    .select('id,is_premium,reminder_day,reminder_lang,last_reminder_at')
+    .select('id,is_premium,reminder_day,reminder_every,reminder_lang,last_reminder_at')
     .eq('email_reminders_enabled', true)
     .or(notRecent)
     // Those who have waited longest come first.
