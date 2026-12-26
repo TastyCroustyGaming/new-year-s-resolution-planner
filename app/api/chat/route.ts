@@ -48,7 +48,7 @@ ${SAFETY_RULES}
 The resolution has reached its end. Debrief it: summarize the journey, honestly rate progress out of 10, celebrate what worked, then suggest what comes next. Then continue the debrief conversation.
 
 Resolution: "${c.title}" (${c.text}). Importance: ${c.level}. Progress: ${c.progress}. User notes: ${c.notes || 'none'}.
-Concrete goals set by the user: ${c.goals || 'not specified'}.`
+Concrete goals set by the user (✓ marks one already done): ${c.goals || 'not specified'}.`
 
   const result = streamText({
     model: guideModel,

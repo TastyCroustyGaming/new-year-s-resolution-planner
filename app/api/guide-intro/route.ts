@@ -38,7 +38,7 @@ export async function POST(req: Request) {
 ${SAFETY_RULES}
 
 Goal title: "${title}". Full wording: "${text}". Importance tier: ${level}.
-Concrete goals: ${goals || 'not specified yet'}.
+Concrete goals (✓ marks one already done): ${goals || 'not specified yet'}.
 Be specific to this goal, never generic.`,
   })
 

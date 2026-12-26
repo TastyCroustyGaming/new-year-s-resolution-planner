@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Check, ChevronDown, MessageCircle, Target } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
+import { progressOf } from '@/lib/progress'
 import { endDate, targetCheckIns, type Pastel, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
 
@@ -24,6 +25,7 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
   const { completed } = resolution
   const end = endDate(resolution)
   const target = targetCheckIns(resolution)
+  const { stepsDone, stepsTotal } = progressOf(resolution)
 
   return (
     <motion.article
@@ -64,6 +66,9 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
             ) : (
               <>
                 <span className="opacity-70">{end ? t('card.until', { date: formatDate(end) }) : t('card.noHorizon')}</span>
+                {stepsTotal > 0 && (
+                  <span className="tabular-nums opacity-70">{t('goals.count', { done: stepsDone, total: stepsTotal })}</span>
+                )}
                 {target !== null && (
                   <span className="tabular-nums opacity-70">{t('card.checkins', { n: resolution.checkIns, target })}</span>
                 )}

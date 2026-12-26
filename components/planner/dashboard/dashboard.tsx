@@ -11,7 +11,7 @@ import { CanvasView } from './canvas-view'
 import { LayoutSwitcher, type BoardLayout } from './layout-switcher'
 import { DetailPanel } from './detail-panel'
 import { AuthModal, type AuthMode } from './auth-modal'
-import { BilanView, SettingsView } from './secondary-views'
+import { SettingsView } from './secondary-views'
 import { CapsuleView } from './capsule-view'
 import { ReminderCard, useReminderLanguage } from './reminders'
 import { useRemindersAvailable } from '@/lib/reminders/use-reminders'
@@ -25,6 +25,7 @@ import { LanguageSwitcher } from '../language-switcher'
 import { ThemeToggle } from '../theme-toggle'
 import { backgroundStyle, type BackgroundChoice } from './backgrounds'
 import { DashboardTour, type TourStepId } from './dashboard-tour'
+import { BilanView } from './bilan-view'
 
 type DashboardProps = {
   resolutions: Resolution[]
@@ -270,7 +271,17 @@ export function Dashboard({
                 onSubscribe={openUpgrade}
               />
             )}
-            {view === 'bilan' && <BilanView resolutions={resolutions} />}
+            {view === 'bilan' && (
+              <BilanView
+                resolutions={resolutions}
+                colorRules={colorRules}
+                onUpdate={onUpdate}
+                onOpen={(id) => {
+                  setView('resolutions')
+                  open(id)
+                }}
+              />
+            )}
             {view === 'settings' && (
               <SettingsView
                 background={background}
@@ -290,8 +301,10 @@ export function Dashboard({
             )}
           </main>
 
-          {view === 'resolutions' && (
+          {/* On the board, the panel only takes room once a card is opened. */}
+          {view === 'resolutions' && (layout === 'list' || selected) && (
             <DetailPanel
+              onClose={layout === 'canvas' ? () => setOpenId(null) : undefined}
               resolution={selected}
               pastel={selected ? effectivePastel(selected, colorRules) : null}
               plan={plan}
