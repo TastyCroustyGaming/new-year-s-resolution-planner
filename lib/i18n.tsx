@@ -268,7 +268,6 @@ const DICT = {
     'Time capsules on the date of your choice',
     'Zeitkapseln zum Datum Ihrer Wahl',
   ],
-  'auth.premium.f4': ['Rappels par SMS (bientôt)', 'Text message reminders (coming soon)', 'SMS-Erinnerungen (bald)'],
   'auth.signin.eyebrow': ['Compte gratuit', 'Free account', 'Kostenloses Konto'],
   'auth.signin.title': ['Sauvegardez vos résolutions', 'Save your resolutions', 'Speichern Sie Ihre Vorsätze'],
   'auth.signin.desc': [
@@ -442,6 +441,16 @@ const DICT = {
   'coach.limit.premium.title': ['Limite mensuelle atteinte', 'Monthly limit reached', 'Monatslimit erreicht'],
   'coach.limit.premium.text': ['De nouveaux messages arrivent le 1er du mois.', 'New messages arrive on the 1st of the month.', 'Am 1. des Monats gibt es neue Nachrichten.'],
   'coach.limit.month': ['{count} message(s) restant(s) ce mois-ci', '{count} message(s) left this month', 'Noch {count} Nachricht(en) in diesem Monat'],
+  'premium.launch': [
+    'Offert pendant le lancement aux 50 premiers comptes. Aucune carte demandée.',
+    'Free during the launch for the first 50 accounts. No card needed.',
+    'Zum Start kostenlos für die ersten 50 Konten. Keine Karte nötig.',
+  ],
+  'premium.launch.signin': [
+    'Lancement : les 50 premiers comptes reçoivent Premium gratuitement.',
+    'Launch offer: the first 50 accounts get Premium for free.',
+    'Zum Start: Die ersten 50 Konten erhalten Premium kostenlos.',
+  ],
   'premium.notYet': ['Premium n’est pas encore en vente.', 'Premium is not on sale yet.', 'Premium ist noch nicht erhältlich.'],
   'premium.notify': ['Prévenez-moi à l’ouverture', 'Tell me when it opens', 'Zum Start informieren'],
   'premium.notifyHint': ['Un seul e-mail, à {email}, le jour de l’ouverture. Vous pourrez retirer votre accord ici.', 'A single email, to {email}, on launch day. You can withdraw your agreement here.', 'Eine einzige E-Mail an {email} zum Start. Sie können Ihre Einwilligung hier widerrufen.'],
@@ -462,8 +471,6 @@ const DICT = {
   'legal.privacy': ['Confidentialité', 'Privacy', 'Datenschutz'],
   'legal.notice': ['Mentions légales', 'Legal notice', 'Impressum'],
   'reminder.title': ['Rappels', 'Reminders', 'Erinnerungen'],
-  'reminder.sms': ['Rappel par SMS', 'Text message reminder', 'SMS-Erinnerung'],
-  'reminder.sms.soon': ['Bientôt disponible, inclus avec Premium.', 'Coming soon, included with Premium.', 'Bald verfügbar, in Premium enthalten.'],
   'reminder.toggle': ['Un e-mail le {day} matin', 'An e-mail on {day} morning', 'Eine E-Mail am {day}morgen'],
   'reminder.note': ['Il reprend les titres de vos résolutions en cours. Envoyé à {email}, avec un lien pour arrêter.', 'It lists the titles of your open resolutions. Sent to {email}, with a link to stop.', 'Sie enthält die Titel Ihrer laufenden Vorsätze. Versand an {email}, mit Abmeldelink.'],
   'reminder.every': ['Fréquence', 'How often', 'Häufigkeit'],
