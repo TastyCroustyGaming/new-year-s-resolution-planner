@@ -1,16 +1,25 @@
 'use client'
 
+import { useEffect } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 
+const paintBrowserBar = (dark: boolean) =>
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#101013' : '#ffffff')
+
 export function ThemeToggle() {
   const { t } = useI18n()
+
+  useEffect(() => {
+    paintBrowserBar(document.documentElement.classList.contains('dark'))
+  }, [])
 
   function toggle() {
     const root = document.documentElement
     const dark = !root.classList.contains('dark')
     root.classList.toggle('dark', dark)
     root.classList.toggle('light', !dark)
+    paintBrowserBar(dark)
     try {
       localStorage.setItem('vizion:theme', dark ? 'dark' : 'light')
     } catch {}

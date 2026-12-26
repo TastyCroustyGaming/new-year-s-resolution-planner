@@ -2,11 +2,11 @@
 
 import { useState } from 'react'
 import { LayoutGroup, motion } from 'motion/react'
-import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
 import { ALL_LEVELS, effectivePastel, type ColorRules, type Level, type Resolution } from '@/lib/resolutions'
 import { ResolutionCard } from './resolution-card'
+import { Dropdown } from '../dropdown'
 
 type Filter = 'all' | Level
 type Sort = 'asc' | 'desc'
@@ -51,18 +51,16 @@ export function ResolutionsView({ resolutions, colorRules, selectedId, onSelect,
               </button>
             ))}
           </div>
-          <label className="relative flex items-center">
-            <span className="sr-only">{t('rv.sortAria')}</span>
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as Sort)}
-              className="appearance-none rounded-full border border-neutral-200/80 bg-white py-2 pl-4 pr-9 text-xs text-neutral-700 transition-all duration-300 ease-in-out hover:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20"
-            >
-              <option value="asc">{t('rv.sortAsc')}</option>
-              <option value="desc">{t('rv.sortDesc')}</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 size-3.5 text-neutral-400" aria-hidden />
-          </label>
+          <Dropdown
+            label={t('rv.sortAria')}
+            value={sort}
+            options={[
+              { value: 'asc', label: t('rv.sortAsc') },
+              { value: 'desc', label: t('rv.sortDesc') },
+            ]}
+            onChange={setSort}
+            className="h-[2.125rem] font-normal"
+          />
         </div>
       </div>
 

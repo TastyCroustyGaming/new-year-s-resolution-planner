@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react'
 import { Bell, Send } from 'lucide-react'
 import { LOCALES, useI18n, type TKey } from '@/lib/i18n'
-import { DEFAULT_REMINDER_DAY } from '@/lib/reminders/schedule'
+import { DEFAULT_REMINDER_DAY, REMINDER_INTERVALS } from '@/lib/reminders/schedule'
 import type { Profile } from '@/lib/supabase/sync'
+import { Dropdown } from '../dropdown'
 import { GhostButton } from '../ghost-button'
 import { Switch } from './detail-panel'
 
@@ -19,6 +20,23 @@ const dayName = (day: number, locale: string) =>
   new Date(2026, 11, 20 + day).toLocaleDateString(locale, { weekday: 'long' })
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
+
+/** Announced for Premium. Nothing is sent and no phone number is asked for. */
+function SmsReminder() {
+  const { t } = useI18n()
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="flex cursor-not-allowed items-center justify-between gap-3 rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-400">
+        <span className="flex flex-wrap items-center gap-2">
+          {t('reminder.sms')}
+          <span className="rounded-full border border-neutral-200 px-2 py-0.5 text-xs text-neutral-500">Premium</span>
+        </span>
+        <Switch checked={false} onChange={() => {}} disabled />
+      </label>
+      <p className="text-xs text-neutral-400">{t('reminder.sms.soon')}</p>
+    </div>
+  )
+}
 
 /** Keeps the e-mail in the language chosen on this device. */
 export function useReminderLanguage({ signedIn, profile, onProfileChange }: Props) {
@@ -90,21 +108,29 @@ export function ReminderSettings({ signedIn, profile, onProfileChange, onSignIn 
             />
           </label>
           <p className="text-xs text-neutral-400">{t('reminder.note', { email: profile.email ?? '' })}</p>
-          {profile.isPremium && profile.remindersEnabled && (
-            <label className="flex items-center gap-3 text-sm text-neutral-800">
-              {t('reminder.day')}
-              <select
-                value={profile.reminderDay}
-                onChange={(e) => onProfileChange({ reminderDay: Number(e.target.value) })}
-                className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm"
-              >
-                {WEEK.map((d) => (
-                  <option key={d} value={d}>
-                    {dayName(d, LOCALES[lang])}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {profile.remindersEnabled && (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-neutral-800">
+              <div className="flex items-center gap-3">
+                {t('reminder.every')}
+                <Dropdown
+                  label={t('reminder.every')}
+                  value={profile.reminderEvery}
+                  options={REMINDER_INTERVALS.map((n) => ({ value: n, label: t(`reminder.every.${n}`) }))}
+                  onChange={(reminderEvery) => onProfileChange({ reminderEvery })}
+                />
+              </div>
+              {profile.isPremium && (
+                <div className="flex items-center gap-3">
+                  {t('reminder.day')}
+                  <Dropdown
+                    label={t('reminder.day')}
+                    value={profile.reminderDay}
+                    options={WEEK.map((d) => ({ value: d, label: dayName(d, LOCALES[lang]) }))}
+                    onChange={(reminderDay) => onProfileChange({ reminderDay })}
+                  />
+                </div>
+              )}
+            </div>
           )}
           {profile.remindersEnabled && (
             <GhostButton onClick={sendExample} disabled={busy} size="sm" className="w-fit border-neutral-200">
@@ -117,6 +143,7 @@ export function ReminderSettings({ signedIn, profile, onProfileChange, onSignIn 
           </p>
         </>
       )}
+      <SmsReminder />
     </div>
   )
 }

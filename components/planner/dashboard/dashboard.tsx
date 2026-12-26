@@ -18,6 +18,8 @@ import { useRemindersAvailable } from '@/lib/reminders/use-reminders'
 import { AddMenu } from './add-menu'
 import { CompletionOverlay } from './completion-overlay'
 import { EditableText } from './editable-text'
+import { headlineGoals } from '@/lib/headline'
+import { cn } from '@/lib/utils'
 import { chatOf, updateChat, useCoachStore } from '@/lib/coach-store'
 import { LanguageSwitcher } from '../language-switcher'
 import { ThemeToggle } from '../theme-toggle'
@@ -84,6 +86,9 @@ export function Dashboard({
   const premium = profile.isPremium
   const plan: Plan = premium ? 'premium' : 'free'
   const { banner, colorRules } = profile
+  const goals = headlineGoals(resolutions)
+  // Follows the resolutions until the person writes their own.
+  const headline = banner ?? (goals ? t('dash.banner.mine', { goals }) : t('dash.banner'))
   const remindersAvailable = useRemindersAvailable()
   useReminderLanguage({ signedIn, profile, onProfileChange })
 
@@ -172,7 +177,7 @@ export function Dashboard({
   return (
     <div className="min-h-dvh bg-canvas bg-cover bg-fixed bg-center" style={backgroundStyle(background)}>
       <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-8 px-4 pb-28 pt-6 sm:px-6 lg:pt-8">
-        <header className="flex flex-col gap-6 rounded-3xl border border-neutral-200/80 bg-white/80 px-6 py-6 shadow-sm backdrop-blur sm:px-10 sm:py-8">
+        <header className="relative z-20 flex flex-col gap-6 rounded-3xl border border-neutral-200/80 bg-white/80 px-6 py-6 shadow-sm backdrop-blur sm:px-10 sm:py-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
@@ -206,11 +211,15 @@ export function Dashboard({
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <h1 className="min-w-0 flex-1">
               <EditableText
-                value={banner ?? t('dash.banner')}
-                onChange={(text) => onProfileChange({ banner: text })}
+                value={headline}
+                onChange={(text) => onProfileChange({ banner: text || null })}
+                allowEmpty
                 label={t('dash.bannerLabel')}
-                maxLength={60}
-                className="-ml-2 px-2 font-serif text-4xl leading-[1.1] tracking-tight text-neutral-950 sm:text-5xl lg:text-6xl"
+                maxLength={80}
+                className={cn(
+                  '-ml-2 px-2 font-serif text-4xl leading-[1.1] tracking-tight text-neutral-950 sm:text-5xl',
+                  headline.length <= 40 && 'lg:text-6xl',
+                )}
               />
             </h1>
             <dl className="flex shrink-0 gap-8 text-sm">

@@ -10,13 +10,17 @@ type EditableTextProps = {
   label: string
   className?: string
   maxLength?: number
+  /** Lets the field be emptied, to go back to the automatic text. */
+  allowEmpty?: boolean
 }
 
-export function EditableText({ value, onChange, label, className, maxLength = 80 }: EditableTextProps) {
+export function EditableText({ value, onChange, label, className, maxLength = 80, allowEmpty }: EditableTextProps) {
   const [draft, setDraft] = useState<string | null>(null)
 
   function commit() {
-    if (draft !== null && draft.trim()) onChange(draft.trim())
+    // Leaving the field untouched saves nothing, so an automatic text stays automatic.
+    const next = draft?.trim()
+    if (next !== undefined && next !== value && (next || allowEmpty)) onChange(next)
     setDraft(null)
   }
 

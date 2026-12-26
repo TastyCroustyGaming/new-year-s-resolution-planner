@@ -30,14 +30,11 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#101013' },
-  ],
+  themeColor: '#ffffff',
 }
 
-// Runs before the first paint so a dark visitor never sees a white flash.
-const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem('vizion:theme')}catch(e){}var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.add(d?'dark':'light')})()`
+// The site is light unless dark was chosen here. Runs before the first paint to avoid a flash.
+const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem('vizion:theme')}catch(e){}document.documentElement.classList.add(t==='dark'?'dark':'light')})()`
 
 export default function RootLayout({
   children,
