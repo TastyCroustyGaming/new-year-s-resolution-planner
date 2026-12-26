@@ -34,7 +34,8 @@ export default function PrivacyPage() {
             les paramètres ou par le lien présent dans chaque e-mail.
           </li>
           <li>
-            <strong>Premium</strong> : si vous demandez à être prévenu, votre adresse sert à cet unique message.
+            <strong>Premium</strong> : les 50 premiers comptes le reçoivent gratuitement, et leur numéro d’ordre est enregistré. Si
+            vous demandez à être prévenu de la mise en vente, votre adresse sert à cet unique message.
           </li>
           <li>
             <strong>Sécurité et mesure d’audience</strong> : adresse IP (limitation des abus, vérification anti-robot) et

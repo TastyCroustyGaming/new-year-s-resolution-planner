@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Check, Loader2, X } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import type { Profile } from '@/lib/supabase/sync'
+import { useLaunchOffer } from '@/lib/use-launch-offer'
 import { GhostButton } from '../ghost-button'
 import { LegalLinks } from '../legal-links'
 
@@ -36,6 +37,7 @@ export function AuthModal({ mode, signedIn, profile, onProfileChange, onClose, o
   const [failed, setFailed] = useState(false)
   const actionRef = useRef<HTMLButtonElement>(null)
   const open = mode !== null
+  const offerOpen = useLaunchOffer(open)
 
   useEffect(() => {
     if (!open) return
@@ -101,14 +103,18 @@ export function AuthModal({ mode, signedIn, profile, onProfileChange, onClose, o
                   {t('auth.premium.title')}
                 </h2>
                 <ul className="mt-5 flex flex-col gap-2 text-sm text-neutral-600">
-                  {(['auth.premium.f1', 'auth.premium.f2', 'auth.premium.f3', 'auth.premium.f4'] as const).map((f) => (
+                  {(['auth.premium.f1', 'auth.premium.f2', 'auth.premium.f3'] as const).map((f) => (
                     <li key={f} className="flex gap-2">
                       <Check className="mt-0.5 size-4 shrink-0 text-neutral-900" aria-hidden />
                       {t(f)}
                     </li>
                   ))}
                 </ul>
-                <p className="mt-5 text-sm font-medium text-neutral-900">{t('premium.notYet')}</p>
+                {offerOpen !== null && (
+                  <p className="mt-5 text-sm font-medium text-neutral-900">
+                    {t(offerOpen && !signedIn ? 'premium.launch' : 'premium.notYet')}
+                  </p>
+                )}
               </>
             ) : (
               <>
@@ -117,6 +123,9 @@ export function AuthModal({ mode, signedIn, profile, onProfileChange, onClose, o
                   {t('auth.signin.title')}
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-neutral-600">{t('auth.signin.desc')}</p>
+                {offerOpen && !signedIn && (
+                  <p className="mt-3 text-sm font-medium text-neutral-900">{t('premium.launch.signin')}</p>
+                )}
               </>
             )}
 

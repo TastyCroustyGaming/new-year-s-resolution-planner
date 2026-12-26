@@ -1,4 +1,5 @@
 import { type NextRequest } from 'next/server'
+import { notifyLaunchMilestone } from '@/lib/launch-milestone'
 import { createAdminClient } from '@/lib/reminders/admin'
 import { mailConfig } from '@/lib/reminders/mail'
 import { sendDueReminders } from '@/lib/reminders/run'
@@ -18,6 +19,12 @@ export async function GET(request: NextRequest) {
 
   const production = process.env.VERCEL_PROJECT_PRODUCTION_URL
   const appUrl = production ? `https://${production}` : request.nextUrl.origin
+  // Its own try: a failure here must not stop the reminders.
+  try {
+    await notifyLaunchMilestone(supabase, config)
+  } catch (error) {
+    console.error('[launch] milestone e-mail failed', error)
+  }
   try {
     const result = await sendDueReminders(supabase, config, appUrl)
     console.log('[reminders]', result)

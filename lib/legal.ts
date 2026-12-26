@@ -3,8 +3,8 @@
 export const LEGAL = {
   name: '[Nom et prénom ou raison sociale]',
   address: '[Adresse postale complète]',
-  email: '[adresse e-mail de contact]',
-  updated: '22.12.2026',
+  email: 'salt.by.dev@gmail.com',
+  updated: '26.12.2026',
 }
 
 /** localStorage flag read before any audience measurement is sent. */
