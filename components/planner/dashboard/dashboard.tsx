@@ -18,7 +18,7 @@ import { useRemindersAvailable } from '@/lib/reminders/use-reminders'
 import { AddMenu } from './add-menu'
 import { CompletionOverlay } from './completion-overlay'
 import { EditableText } from './editable-text'
-import { headlineGoals } from '@/lib/headline'
+import { headlineFor } from '@/lib/headline'
 import { cn } from '@/lib/utils'
 import { chatOf, updateChat, useCoachStore } from '@/lib/coach-store'
 import { LanguageSwitcher } from '../language-switcher'
@@ -72,7 +72,7 @@ export function Dashboard({
   onTourOpen,
   onTourClose,
 }: DashboardProps) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [view, setView] = useState<DashboardView>('resolutions')
   const [layout, setLayout] = useState<BoardLayout>('list')
   // The most important one first: its first advice is what shows the value of the app.
@@ -86,9 +86,8 @@ export function Dashboard({
   const premium = profile.isPremium
   const plan: Plan = premium ? 'premium' : 'free'
   const { banner, colorRules } = profile
-  const goals = headlineGoals(resolutions)
   // Follows the resolutions until the person writes their own.
-  const headline = banner ?? (goals ? t('dash.banner.mine', { goals }) : t('dash.banner'))
+  const headline = banner ?? headlineFor(resolutions, lang) ?? t('dash.banner')
   const remindersAvailable = useRemindersAvailable()
   useReminderLanguage({ signedIn, profile, onProfileChange })
 

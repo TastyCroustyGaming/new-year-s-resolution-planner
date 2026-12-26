@@ -67,7 +67,6 @@ const DICT = {
 
 
   'dash.banner': ['Ne perdez pas de vue vos rêves', 'Keep your dreams in sight', 'Verlieren Sie Ihre Träume nicht aus den Augen'],
-  'dash.banner.mine': ['Ne perdez pas de vue : {goals}', 'Keep in sight: {goals}', 'Im Blick behalten: {goals}'],
   'dash.bannerLabel': ['Titre du dashboard', 'Dashboard title', 'Dashboard-Titel'],
   'dash.resolutions': ['Résolutions', 'Resolutions', 'Vorsätze'],
   'dash.completed': ['Complétées', 'Completed', 'Erledigt'],

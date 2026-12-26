@@ -34,7 +34,6 @@ export const it: Record<TKey, string> = {
   'level.4.title': 'Livello 4',
   'level.4.label': 'Attività spontanee',
   'dash.banner': 'Non perdere di vista i tuoi sogni',
-  'dash.banner.mine': 'Da non perdere di vista: {goals}',
   'dash.bannerLabel': 'Titolo della dashboard',
   'dash.resolutions': 'Propositi',
   'dash.completed': 'Completati',
