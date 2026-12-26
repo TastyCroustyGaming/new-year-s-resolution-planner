@@ -442,6 +442,7 @@ function SettingsContent({
           value={resolution.notes}
           onChange={(e) => patch({ notes: e.target.value })}
           rows={3}
+          maxLength={5000}
           placeholder={t('detail.notesPh')}
           className="resize-none rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 text-sm text-neutral-800 transition-all duration-300 ease-in-out placeholder:text-neutral-400 focus:border-neutral-400 focus:bg-white focus:outline-none"
         />

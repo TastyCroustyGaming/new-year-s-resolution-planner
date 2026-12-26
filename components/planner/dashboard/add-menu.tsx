@@ -186,7 +186,7 @@ function AddModal({
             id="add-text"
             value={text}
             rows={isTask ? 1 : 3}
-            maxLength={300}
+            maxLength={200}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {

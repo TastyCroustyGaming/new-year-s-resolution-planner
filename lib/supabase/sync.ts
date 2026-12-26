@@ -232,8 +232,13 @@ export function profileFields(patch: Partial<Profile>) {
 
 type Pending = { resolutions: Resolution[]; capsules: Capsule[]; guestId?: string }
 
+export function clearPending() {
+  localStorage.removeItem(PENDING_KEY)
+}
+
 export function stashPending(pending: Pending) {
-  if (pending.resolutions.length === 0 && pending.capsules.length === 0) return
+  // An older stash would bring back what has been deleted since.
+  if (pending.resolutions.length === 0 && pending.capsules.length === 0) return clearPending()
   localStorage.setItem(PENDING_KEY, JSON.stringify(pending))
 }
 
@@ -258,32 +263,36 @@ async function migratePending(supabase: SupabaseClient, userId: string) {
     localStorage.setItem(PENDING_KEY, JSON.stringify(pending))
   }
 
-  if (pending.resolutions.length) {
-    const { error } = await supabase
-      .from('resolutions')
-      .upsert(
-        pending.resolutions.map((r) => ({ id: r.id, user_id: userId, ...resolutionFields(r) })),
-        { onConflict: 'id', ignoreDuplicates: true },
-      )
-    if (error) throw error
-  }
-
   const tomorrow = new Date()
   tomorrow.setHours(0, 0, 0, 0)
   tomorrow.setDate(tomorrow.getDate() + 1)
   // A sealed capsule whose text was not loaded stays on the account that already has it.
   const notes = pending.capsules.filter((c) => c.text && c.unlockAt >= tomorrow.getTime())
-  if (notes.length) {
-    const { error } = await supabase
-      .from('future_notes')
-      .upsert(
-        notes.map((c) => ({ id: c.id, user_id: userId, ...capsuleFields(c) })),
+
+  // Rows that the database refuses are kept for a later try; the others go in.
+  async function insert<T>(table: string, items: T[], row: (item: T) => object) {
+    const write = (list: T[]) =>
+      supabase.from(table).upsert(
+        list.map((item) => ({ ...row(item), user_id: userId })),
         { onConflict: 'id', ignoreDuplicates: true },
       )
-    if (error) throw error
+    if (!items.length || !(await write(items)).error) return []
+    const refused: T[] = []
+    for (const item of items) {
+      const { error } = await write([item])
+      if (error) {
+        console.error('[vizion] pending item not saved', error)
+        refused.push(item)
+      }
+    }
+    return refused
   }
 
-  localStorage.removeItem(PENDING_KEY)
+  const resolutions = await insert('resolutions', pending.resolutions, (r) => ({ id: r.id, ...resolutionFields(r) }))
+  const capsules = await insert('future_notes', notes, (c) => ({ id: c.id, ...capsuleFields(c) }))
+  if (resolutions.length || capsules.length) {
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ ...pending, resolutions, capsules }))
+  } else clearPending()
 }
 
 /** The text of the capsules that are open, or of all of them for an export. */
@@ -299,8 +308,10 @@ export type AccountData = { profile: Profile; resolutions: Resolution[]; capsule
 
 export async function syncAccount(supabase: SupabaseClient, user: User): Promise<AccountData> {
   const userId = user.id
-  // A guest keeps the stash for the real sign-in.
-  if (!user.is_anonymous) await migratePending(supabase, userId)
+  // A guest keeps the stash for the real sign-in. A failure here must not hide what the account already holds.
+  if (!user.is_anonymous) {
+    await migratePending(supabase, userId).catch((error) => console.error('[vizion] pending items failed', error))
+  }
 
   const [profile, resolutions, notes, texts] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', userId).maybeSingle<ProfileRow>(),

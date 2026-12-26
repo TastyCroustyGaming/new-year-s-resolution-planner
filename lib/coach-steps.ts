@@ -4,7 +4,8 @@ export type CoachStep = { title: string; duration: string }
 
 export function existingSteps(goals: string) {
   return parseSteps(goals)
-    .map((s) => s.text.trim())
+    // The coach refuses longer ones.
+    .map((s) => s.text.trim().slice(0, 300))
     .filter(Boolean)
     .slice(0, 40)
 }

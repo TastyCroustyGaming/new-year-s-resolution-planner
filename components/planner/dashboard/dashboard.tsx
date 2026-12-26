@@ -114,7 +114,11 @@ export function Dashboard({
   const closeOverlay = useCallback(
     (succeeded: boolean | null) => {
       if (overlayResolution) {
-        onUpdate(overlayResolution.id, { debriefed: true, ...(succeeded !== null && { completed: succeeded }) })
+        const end = endDate(overlayResolution)
+        const over = end !== null && end.getTime() <= Date.now()
+        // Closing a debrief opened early keeps the one offered when the time is up.
+        if (succeeded !== null) onUpdate(overlayResolution.id, { debriefed: true, completed: succeeded })
+        else if (over) onUpdate(overlayResolution.id, { debriefed: true })
       }
       setDebriefId(null)
     },

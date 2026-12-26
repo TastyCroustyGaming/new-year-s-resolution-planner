@@ -10,6 +10,7 @@ import {
   GUEST_PROFILE,
   capsuleFields,
   capsuleTexts,
+  clearPending,
   profileFields,
   resolutionFields,
   stashPending,
@@ -19,6 +20,8 @@ import {
 } from './sync'
 
 const SAVE_DELAY = 600
+// Signing out waits this long at most for the last writes.
+const SIGN_OUT_WAIT = 4000
 // After a failed verification, wait before showing it again.
 const CAPTCHA_PAUSE = 2 * 60_000
 
@@ -66,7 +69,8 @@ export function useAccount(onSynced: (data: AccountData) => void) {
   const [profile, setProfile] = useState<Profile>(GUEST_PROFILE)
   const userId = useRef<string | null>(null)
   const onSyncedRef = useRef(onSynced)
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  // Changes waiting to be written: each one can also be run at once.
+  const timers = useRef(new Map<string, { id: ReturnType<typeof setTimeout>; run: () => void }>())
   const creatingGuest = useRef(false)
   const guestRequest = useRef<Promise<string | null> | null>(null)
   const hasAccount = useRef(false)
@@ -186,11 +190,16 @@ export function useAccount(onSynced: (data: AccountData) => void) {
     if (!id) return
     const supabase = createClient()
     const { resolutions, capsules } = unsaved.current
+    // A refused item stays for a later try, without holding back the others.
+    let failure: unknown = null
     for (const r of [...resolutions.values()]) {
       const { error } = await supabase
         .from('resolutions')
         .upsert({ id: r.id, user_id: id, ...resolutionFields(r) }, { onConflict: 'id', ignoreDuplicates: true })
-      if (error) throw error
+      if (error) {
+        failure ??= error
+        continue
+      }
       resolutions.delete(r.id)
       backup()
     }
@@ -198,25 +207,58 @@ export function useAccount(onSynced: (data: AccountData) => void) {
       const { error } = await supabase
         .from('future_notes')
         .upsert({ id: c.id, user_id: id, ...capsuleFields(c) }, { onConflict: 'id', ignoreDuplicates: true })
-      if (error) throw error
+      if (error) {
+        failure ??= error
+        continue
+      }
       capsules.delete(c.id)
       backup()
     }
+    if (failure) throw failure
   }, [ensureUser, backup])
 
-  const debounce = useCallback((key: string, run: () => void) => {
-    clearTimeout(timers.current.get(key))
-    timers.current.set(
-      key,
-      setTimeout(() => {
+  const cancel = useCallback((key: string) => {
+    clearTimeout(timers.current.get(key)?.id)
+    timers.current.delete(key)
+  }, [])
+
+  const cancelAll = useCallback(() => {
+    timers.current.forEach(({ id }) => clearTimeout(id))
+    timers.current.clear()
+  }, [])
+
+  const debounce = useCallback(
+    (key: string, run: () => void) => {
+      cancel(key)
+      const id = setTimeout(() => {
         timers.current.delete(key)
         run()
-      }, SAVE_DELAY),
-    )
-  }, [])
+      }, SAVE_DELAY)
+      timers.current.set(key, { id, run })
+    },
+    [cancel],
+  )
+
+  // Nothing typed just before leaving, signing in or signing out is left behind.
+  const saveNow = useCallback(() => {
+    const waiting = [...timers.current.values()]
+    cancelAll()
+    waiting.forEach(({ run }) => run())
+  }, [cancelAll])
+
+  useEffect(() => {
+    const onHide = () => document.visibilityState === 'hidden' && saveNow()
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', saveNow)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', saveNow)
+    }
+  }, [saveNow])
 
   const signInWithGoogle = useCallback(async (pending: { resolutions: Resolution[]; capsules: Capsule[] }) => {
     const supabase = createClient()
+    saveNow()
     // Only wait for writes of an existing account: a pending verification must not block sign-in.
     if (userId.current) await queue.current
     const { data } = await supabase.auth.getSession()
@@ -236,16 +278,18 @@ export function useAccount(onSynced: (data: AccountData) => void) {
     }
     if (error) logError('Google sign-in')(error)
     return !error
-  }, [])
+  }, [saveNow])
 
   const signOut = useCallback(async () => {
-    timers.current.forEach(clearTimeout)
-    timers.current.clear()
+    saveNow()
+    await Promise.race([queue.current, new Promise((resolve) => setTimeout(resolve, SIGN_OUT_WAIT))])
+    // A sign-in that was given up must not hand these items to whoever signs in next.
+    clearPending()
     unsaved.current.resolutions.clear()
     unsaved.current.capsules.clear()
     backup()
     await createClient().auth.signOut()
-  }, [backup])
+  }, [saveNow, backup])
 
   const remote = useMemo(
     () => ({
@@ -271,7 +315,7 @@ export function useAccount(onSynced: (data: AccountData) => void) {
         })
       },
       removeResolution(id: string) {
-        clearTimeout(timers.current.get(`resolution-${id}`))
+        cancel(`resolution-${id}`)
         unsaved.current.resolutions.delete(id)
         backup()
         enqueue('resolution delete', async () => {
@@ -300,8 +344,7 @@ export function useAccount(onSynced: (data: AccountData) => void) {
         })
       },
       deleteAll() {
-        timers.current.forEach(clearTimeout)
-        timers.current.clear()
+        cancelAll()
         unsaved.current.resolutions.clear()
         unsaved.current.capsules.clear()
         backup()
@@ -316,7 +359,7 @@ export function useAccount(onSynced: (data: AccountData) => void) {
         })
       },
     }),
-    [debounce, enqueue, flush, backup],
+    [debounce, cancel, cancelAll, enqueue, flush, backup],
   )
 
   const updateProfile = useCallback(
@@ -325,14 +368,13 @@ export function useAccount(onSynced: (data: AccountData) => void) {
       const id = userId.current
       if (!id) return
       debounce(`profile-${Object.keys(patch).join()}`, () => {
-        createClient()
-          .from('profiles')
-          .update(profileFields(patch))
-          .eq('id', id)
-          .then(({ error }) => error && logError('profile update')(error))
+        enqueue('profile update', async () => {
+          const { error } = await createClient().from('profiles').update(profileFields(patch)).eq('id', id)
+          if (error) throw error
+        })
       })
     },
-    [debounce],
+    [debounce, enqueue],
   )
 
   // The AI needs an account, even a guest one, to count requests.
@@ -365,6 +407,7 @@ export function useAccount(onSynced: (data: AccountData) => void) {
   const exportData = useCallback(async () => {
     const id = userId.current
     if (!id) return null
+    saveNow()
     await queue.current
     const supabase = createClient()
     const [profile, resolutions, capsules, usage] = await Promise.all([
@@ -376,11 +419,10 @@ export function useAccount(onSynced: (data: AccountData) => void) {
     const failed = profile.error ?? resolutions.error ?? capsules.error ?? usage.error
     if (failed) throw failed
     return { profile: profile.data, resolutions: resolutions.data, capsules: capsules.data, aiUsage: usage.data }
-  }, [])
+  }, [saveNow])
 
   const deleteAccount = useCallback(async () => {
-    timers.current.forEach(clearTimeout)
-    timers.current.clear()
+    cancelAll()
     await queue.current
     const supabase = createClient()
     if (userId.current) {
@@ -390,10 +432,10 @@ export function useAccount(onSynced: (data: AccountData) => void) {
     unsaved.current.resolutions.clear()
     unsaved.current.capsules.clear()
     backup()
-    localStorage.removeItem('vizion:pending-sync')
+    clearPending()
     // The user no longer exists, so only the local session has to be dropped.
     await supabase.auth.signOut({ scope: 'local' })
-  }, [backup])
+  }, [cancelAll, backup])
 
   const signedIn = user !== null && !user.is_anonymous
 

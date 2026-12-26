@@ -133,7 +133,8 @@ export function createResolution(text: string, extra: Partial<Resolution> = {}):
   return {
     id: crypto.randomUUID(),
     text,
-    title: text.trim(),
+    // The database and the AI routes take 200 characters at most.
+    title: text.trim().slice(0, 200),
     pastel: PASTELS[Math.floor(Math.random() * PASTELS.length)],
     customPastel: null,
     x: 0,

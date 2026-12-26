@@ -41,3 +41,7 @@ test('progress follows the steps, then the check-ins, and notices a delay', () =
   assert.equal(progressOf({ ...r, completed: true }, half).ratio, 1)
   assert.equal(progressOf({ ...r, timeframe: null }, half).status, 'open')
 })
+
+test('the coach never gets a step longer than it accepts', () => {
+  assert.equal(existingSteps('• ' + 'a'.repeat(500))[0].length, 300)
+})

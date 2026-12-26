@@ -112,7 +112,7 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
           <p className="mt-3 flex items-start gap-1.5 text-sm leading-snug" style={{ color: pastel.ink }}>
             <Target className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span className="sr-only">{t('goals.label')}:</span>
-            <span className="line-clamp-4 whitespace-pre-line break-words">{goalsPreview(resolution.goals)}</span>
+            <span className="line-clamp-4 min-w-0 whitespace-pre-line break-words">{goalsPreview(resolution.goals)}</span>
           </p>
         ) : (
           <button
