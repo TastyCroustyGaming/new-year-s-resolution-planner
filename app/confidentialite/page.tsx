@@ -8,9 +8,9 @@ export const metadata: Metadata = { title: 'Confidentialité — Vizion' }
 export default function PrivacyPage() {
   return (
     <LegalPage title="Politique de confidentialité">
-      <Section title="Qui est responsable">
+      <Section title="Nous contacter">
         <p>
-          {LEGAL.name}, {LEGAL.address}. Pour toute question sur vos données : {LEGAL.email}.
+          Pour toute question sur vos données : {LEGAL.email}.
         </p>
       </Section>
 
@@ -107,7 +107,7 @@ export default function PrivacyPage() {
       <div id="english" className="flex scroll-mt-6 flex-col gap-10 border-t border-neutral-200 pt-10">
         <Section title="Privacy policy (English summary)">
           <p>
-            Controller: {LEGAL.name}, {LEGAL.address}, {LEGAL.email}.
+            Controller: {LEGAL.email}.
           </p>
           <List>
             <li>
