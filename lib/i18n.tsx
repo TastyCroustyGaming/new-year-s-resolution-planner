@@ -250,7 +250,7 @@ const DICT = {
     'Your concrete goals are full: make some room to add this step.',
     'Ihre konkreten Ziele sind voll: Schaffen Sie etwas Platz für diesen Schritt.',
   ],
-  'coach.limit.title': ['Vos 6 messages d’essai sont utilisés', 'You have used your 6 trial messages', 'Ihre 6 Testnachrichten sind aufgebraucht'],
+  'coach.limit.title': ['Vos 3 messages d’essai sont utilisés', 'You have used your 3 trial messages', 'Ihre 3 Testnachrichten sind aufgebraucht'],
   'coach.limit.text': ['Créez un compte gratuit : 10 messages par mois, et votre suivi sur tous vos appareils.', 'Create a free account: 10 messages a month, and your progress on every device.', 'Erstellen Sie ein kostenloses Konto: 10 Nachrichten pro Monat und Ihr Fortschritt auf allen Geräten.'],
   'coach.limit.cta': ['Créer mon compte gratuit', 'Create my free account', 'Kostenloses Konto erstellen'],
   'coach.limit.remaining': [
@@ -416,7 +416,7 @@ const DICT = {
     'The AI Guide asks clarifying questions, spots friction points, and suggests micro-actions tailored to your specific resolution.',
     'Der KI-Guide stellt klärende Fragen, erkennt Hürden und schlägt Mikro-Aktionen vor, die zu Ihrem Vorsatz passen.',
   ],
-  'tour.guide.tip': ['Rien n’est envoyé à l’IA avant votre accord. Sans compte, vous avez 6 messages d’essai.', 'Nothing is sent to the AI before you agree. Without an account you have 6 trial messages.', 'Ohne Ihre Zustimmung wird nichts an die KI gesendet. Ohne Konto haben Sie 6 Testnachrichten.'],
+  'tour.guide.tip': ['Rien n’est envoyé à l’IA avant votre accord. Sans compte, vous avez 3 messages d’essai.', 'Nothing is sent to the AI before you agree. Without an account you have 3 trial messages.', 'Ohne Ihre Zustimmung wird nichts an die KI gesendet. Ohne Konto haben Sie 3 Testnachrichten.'],
 
 
   'input.yours': ['Vos résolutions', 'Your resolutions', 'Ihre Vorsätze'],

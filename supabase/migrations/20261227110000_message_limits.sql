@@ -1,4 +1,4 @@
--- Guide messages: 10 a month with a free account (was 30), 150 with Premium (was 300). Guests keep 6.
+-- Guide messages: 10 a month with a free account (was 30), 150 with Premium (was 300). 3 without an account (was 6).
 create or replace function public.consume_ai_quota(p_kind text)
 returns int
 language plpgsql
@@ -19,7 +19,7 @@ begin
   select p.is_premium into premium from public.profiles p where p.id = uid;
   premium := coalesce(premium, false);
   allowance := case p_kind
-    when 'message' then case when premium then 150 when guest then 6 else 10 end
+    when 'message' then case when premium then 150 when guest then 3 else 10 end
     when 'debrief' then case when premium then 30 when guest then 0 else 1 end
     when 'intro'   then case when premium then 200 when guest then 10 else 40 end
     when 'ideas'   then case when premium then 100 when guest then 5 else 20 end
