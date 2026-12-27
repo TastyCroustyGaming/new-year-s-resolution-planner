@@ -29,7 +29,7 @@ export type CoachPersona = 'pragmatique' | 'bienveillant' | 'sans_pitie'
 
 const PERSONAS: CoachPersona[] = ['pragmatique', 'bienveillant', 'sans_pitie']
 // Must match consume_ai_quota in the database.
-const GUEST_LIMIT = 6
+const GUEST_LIMIT = 3
 // Free accounts are told how many messages are left when few remain.
 const LOW_QUOTA = 5
 const SUGGESTION_COUNT = 3
