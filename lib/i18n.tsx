@@ -240,7 +240,7 @@ const DICT = {
   'coach.chip.8': ['Rends ça plus facile', 'Make this easier', 'Mach es mir leichter'],
   'coach.chip.9': ['Comment mesurer mes progrès ?', 'How do I measure progress?', 'Wie messe ich meinen Fortschritt?'],
   'coach.invite.title': ['Gardez votre progression', 'Keep your progress', 'Sichern Sie Ihren Fortschritt'],
-  'coach.invite.text': ['Connectez-vous pour retrouver vos résolutions sur tous vos appareils et obtenir 30 messages par mois.', 'Sign in to find your resolutions on every device and get 30 messages a month.', 'Melden Sie sich an, um Ihre Vorsätze auf allen Geräten zu haben und 30 Nachrichten pro Monat zu erhalten.'],
+  'coach.invite.text': ['Connectez-vous pour retrouver vos résolutions sur tous vos appareils et obtenir 10 messages par mois.', 'Sign in to find your resolutions on every device and get 10 messages a month.', 'Melden Sie sich an, um Ihre Vorsätze auf allen Geräten zu haben und 10 Nachrichten pro Monat zu erhalten.'],
   'coach.invite.later': ['Plus tard', 'Later', 'Später'],
   'coach.step.label': ['Étape proposée', 'Suggested step', 'Vorgeschlagener Schritt'],
   'coach.step.add': ['Ajouter à ma résolution', 'Add to my resolution', 'Zu meinem Vorsatz hinzufügen'],
@@ -251,7 +251,7 @@ const DICT = {
     'Ihre konkreten Ziele sind voll: Schaffen Sie etwas Platz für diesen Schritt.',
   ],
   'coach.limit.title': ['Vos 6 messages d’essai sont utilisés', 'You have used your 6 trial messages', 'Ihre 6 Testnachrichten sind aufgebraucht'],
-  'coach.limit.text': ['Créez un compte gratuit : 30 messages par mois, et votre suivi sur tous vos appareils.', 'Create a free account: 30 messages a month, and your progress on every device.', 'Erstellen Sie ein kostenloses Konto: 30 Nachrichten pro Monat und Ihr Fortschritt auf allen Geräten.'],
+  'coach.limit.text': ['Créez un compte gratuit : 10 messages par mois, et votre suivi sur tous vos appareils.', 'Create a free account: 10 messages a month, and your progress on every device.', 'Erstellen Sie ein kostenloses Konto: 10 Nachrichten pro Monat und Ihr Fortschritt auf allen Geräten.'],
   'coach.limit.cta': ['Créer mon compte gratuit', 'Create my free account', 'Kostenloses Konto erstellen'],
   'coach.limit.remaining': [
     '{count} message(s) d’essai restant(s)',
@@ -260,7 +260,7 @@ const DICT = {
   ],
 
   'auth.premium.title': ['Plus de guide, tous vos débriefs', 'More guide, every debrief', 'Mehr Guide, alle Bilanzen'],
-  'auth.premium.f1': ['300 messages au guide par mois (30 avec le compte gratuit)', '300 guide messages a month (30 with a free account)', '300 Nachrichten an den Guide pro Monat (30 mit Gratiskonto)'],
+  'auth.premium.f1': ['150 messages au guide par mois (10 avec le compte gratuit)', '150 guide messages a month (10 with a free account)', '150 Nachrichten an den Guide pro Monat (10 mit Gratiskonto)'],
   'auth.premium.f2': ['Un débrief IA pour chaque objectif (le premier est offert)', 'An AI debrief for every goal (the first one is free)', 'Eine KI-Bilanz für jedes Ziel (die erste ist gratis)'],
   'auth.premium.f3': [
     'Capsules temporelles à la date de votre choix',
@@ -435,7 +435,7 @@ const DICT = {
   'ai.settings.on': ['Autoriser l’envoi de mes textes à l’IA', 'Allow my texts to be sent to the AI', 'Meine Texte an die KI senden'],
   'ai.settings.note': ['Désactivez à tout moment : plus rien ne sera envoyé.', 'Turn it off at any time: nothing more will be sent.', 'Jederzeit abschaltbar: Dann wird nichts mehr gesendet.'],
   'coach.limit.free.title': ['Vos messages du mois sont utilisés', 'You have used this month’s messages', 'Ihre Nachrichten für diesen Monat sind aufgebraucht'],
-  'coach.limit.free.text': ['Ils reviennent le 1er du mois. Premium, bientôt disponible, en offrira 300.', 'They come back on the 1st of the month. Premium, coming soon, will include 300.', 'Am 1. des Monats gibt es neue. Premium, bald verfügbar, bietet 300.'],
+  'coach.limit.free.text': ['Ils reviennent le 1er du mois. Premium, bientôt disponible, en offrira 150.', 'They come back on the 1st of the month. Premium, coming soon, will include 150.', 'Am 1. des Monats gibt es neue. Premium, bald verfügbar, bietet 150.'],
   'coach.limit.free.cta': ['Me prévenir pour Premium', 'Tell me about Premium', 'Über Premium informieren'],
   'coach.limit.premium.title': ['Limite mensuelle atteinte', 'Monthly limit reached', 'Monatslimit erreicht'],
   'coach.limit.premium.text': ['De nouveaux messages arrivent le 1er du mois.', 'New messages arrive on the 1st of the month.', 'Am 1. des Monats gibt es neue Nachrichten.'],
