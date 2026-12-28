@@ -55,6 +55,13 @@ export function AuthModal({ mode, signedIn, profile, onProfileChange, onClose, o
     }
   }, [open, onClose])
 
+  // Back from Google with the browser's arrow, the page is restored as it was left: waiting.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => e.persisted && setPending(false)
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
+  }, [])
+
   async function continueWithGoogle() {
     setPending(true)
     setFailed(false)

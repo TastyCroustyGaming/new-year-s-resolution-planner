@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Check, CircleHelp, Download, Palette, RotateCcw, Sparkles, Trash2, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
-import { ALL_LEVELS, LEVELS, type ColorRules, type Level, type Pastel, type Resolution } from '@/lib/resolutions'
+import { ALL_LEVELS, type ColorRules, type Level, type Pastel, type Resolution } from '@/lib/resolutions'
 import { setAiConsent, useAiConsent } from '@/lib/ai-consent'
 import { GhostButton } from '../ghost-button'
 import { ConfirmButton } from '../confirm-button'
@@ -18,55 +18,6 @@ import { useRemindersAvailable } from '@/lib/reminders/use-reminders'
 import type { Profile } from '@/lib/supabase/sync'
 
 const panel = 'rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-sm sm:p-10'
-
-export function BilanView({ resolutions }: { resolutions: Resolution[] }) {
-  const { t } = useI18n()
-  const done = resolutions.filter((r) => r.completed).length
-  const percent = resolutions.length ? Math.round((done / resolutions.length) * 100) : 0
-  const checkIns = resolutions.reduce((sum, r) => sum + r.checkIns, 0)
-
-  return (
-    <section aria-labelledby="bilan-heading" className={panel}>
-      <h2 id="bilan-heading" className="font-serif text-3xl tracking-tight text-neutral-950">
-        {t('bilan.title')}
-      </h2>
-      <dl className="mt-8 grid gap-6 sm:grid-cols-3">
-        {[
-          { label: t('bilan.rate'), value: `${percent} %` },
-          { label: t('bilan.completed'), value: `${done} / ${resolutions.length}` },
-          { label: t('bilan.checkins'), value: checkIns },
-        ].map((s) => (
-          <div key={s.label}>
-            <dt className="text-xs uppercase tracking-[0.2em] text-neutral-400">{s.label}</dt>
-            <dd className="mt-2 font-serif text-4xl tabular-nums text-neutral-950">{s.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <ul className="mt-10 flex flex-col gap-4">
-        {LEVELS.map((l) => {
-          const items = resolutions.filter((r) => r.level === l)
-          const completed = items.filter((r) => r.completed).length
-          const width = items.length ? (completed / items.length) * 100 : 0
-          return (
-            <li key={l} className="flex flex-col gap-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-neutral-900">
-                  {t(`level.${l}.title`)} <span className="text-neutral-400">· {t(`level.${l}.label`)}</span>
-                </span>
-                <span className="tabular-nums text-neutral-500">
-                  {completed} / {items.length}
-                </span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-                <div className="h-full rounded-full bg-neutral-900 transition-all duration-500 ease-in-out" style={{ width: `${width}%` }} />
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
-  )
-}
 
 type SettingsViewProps = {
   background: BackgroundChoice

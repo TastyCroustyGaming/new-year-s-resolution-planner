@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronDown, Flag, Maximize2, Minimize2, Minus, Plus, Sparkles, Target, Trash2 } from 'lucide-react'
+import { ChevronDown, Flag, Maximize2, Minimize2, Minus, Plus, Sparkles, Target, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
 import {
@@ -24,6 +24,7 @@ import { ColorSwatches } from './color-swatches'
 import { CooldownTimer, useNow } from './cooldown'
 import { GuideChat } from './guide-chat'
 import { appendStep } from '@/lib/coach-steps'
+import { GoalSteps } from './goal-steps'
 
 type DetailPanelProps = {
   resolution: Resolution | null
@@ -35,6 +36,8 @@ type DetailPanelProps = {
   onSignIn: () => void
   onDebrief: (id: string) => void
   onRemove: (id: string) => void
+  /** Set when the panel can be put away, to give the board its full width back. */
+  onClose?: () => void
 }
 
 export function DetailPanel(props: DetailPanelProps) {
@@ -163,6 +166,7 @@ function PanelContent({
   onSignIn,
   onDebrief,
   onRemove,
+  onClose,
   expanded,
   onToggleExpanded,
 }: DetailPanelProps & {
@@ -205,6 +209,17 @@ function PanelContent({
             {expanded ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
           </button>
           <CompleteToggle completed={completed} label={resolution.title} onToggle={() => patch({ completed: !completed })} />
+          {onClose && !expanded && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('common.close')}
+              title={t('common.close')}
+              className="flex size-8 items-center justify-center rounded-full text-neutral-400 transition-colors duration-300 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
         </div>
       </div>
 
@@ -224,17 +239,8 @@ function PanelContent({
             <Target className="size-4" aria-hidden />
             {t('goals.title')}
           </label>
-          <textarea
-            id={`goals-${id}`}
-            value={resolution.goals}
-            onChange={(e) => patch({ goals: e.target.value })}
-            placeholder={t('goals.ph')}
-            aria-describedby={`goals-hint-${id}`}
-            maxLength={1000}
-            rows={3}
-            className="w-full resize-none rounded-xl border-0 bg-white/70 p-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20"
-          />
-          <p id={`goals-hint-${id}`} className="text-xs opacity-75">
+          <GoalSteps key={id} id={`goals-${id}`} goals={resolution.goals} onChange={(goals) => patch({ goals })} />
+          <p id={`goals-${id}-hint`} className="text-xs opacity-75">
             {t('goals.hint')}
           </p>
         </section>
@@ -436,6 +442,7 @@ function SettingsContent({
           value={resolution.notes}
           onChange={(e) => patch({ notes: e.target.value })}
           rows={3}
+          maxLength={5000}
           placeholder={t('detail.notesPh')}
           className="resize-none rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 text-sm text-neutral-800 transition-all duration-300 ease-in-out placeholder:text-neutral-400 focus:border-neutral-400 focus:bg-white focus:outline-none"
         />

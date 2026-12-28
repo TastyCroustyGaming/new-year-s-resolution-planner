@@ -24,12 +24,12 @@ export async function POST(req: Request) {
     output: Output.object({
       schema: z.object({
         ideas: z
-          .array(z.string().describe(`A short, concrete and original resolution in ${language}, in the first person`))
+          .array(z.string().describe(`A short, broad resolution theme in ${language}, without numbers, frequency or deadline`))
           .length(4),
       }),
     }),
     prompt: `Suggest 4 creative, varied (health, creativity, relationships, adventure…) and realistic New Year's resolutions in ${language}.
-Each idea is one sentence under 70 characters. No diets, weight targets, fasting or medication. Avoid duplicates with: ${parsed.data.existing.join(' ; ') || 'none'}.`,
+Keep each one general, like "Cook more at home" or "See my friends more often", under 45 characters: the person adds the precise steps later. No diets, weight targets, fasting or medication. Avoid duplicates with: ${parsed.data.existing.join(' ; ') || 'none'}.`,
   })
 
   return Response.json({ ideas: output.ideas })

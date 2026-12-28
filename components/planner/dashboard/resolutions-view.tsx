@@ -74,7 +74,7 @@ export function ResolutionsView({ resolutions, colorRules, selectedId, onSelect,
                 {t(`level.${level}.title`)}
                 <span className="normal-case tracking-normal text-neutral-500">· {t(`level.${level}.label`)}</span>
               </p>
-              <div className="grid gap-3 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                 {items.map((r) => (
                   <ResolutionCard
                     key={r.id}

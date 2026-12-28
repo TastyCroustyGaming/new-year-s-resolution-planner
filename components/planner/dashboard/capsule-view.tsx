@@ -34,6 +34,8 @@ export function CapsuleView({ capsules, subscribed, onAdd, onRemove, onSubscribe
   function seal() {
     if (!text.trim()) return
     const unlockAt = subscribed ? new Date(`${date}T00:00:00`).getTime() : defaultUnlockDate()
+    // An emptied date field gives no date at all.
+    if (!(unlockAt >= new Date(`${tomorrow}T00:00:00`).getTime())) return
     onAdd({ id: crypto.randomUUID(), text: text.trim(), createdAt: Date.now(), unlockAt })
     setText('')
   }
@@ -77,6 +79,7 @@ export function CapsuleView({ capsules, subscribed, onAdd, onRemove, onSubscribe
               <input
                 id="capsule-date"
                 type="date"
+                required
                 min={tomorrow}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
@@ -101,7 +104,7 @@ export function CapsuleView({ capsules, subscribed, onAdd, onRemove, onSubscribe
       </form>
 
       {sorted.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AnimatePresence initial={false}>
             {sorted.map((c) => {
               const locked = c.unlockAt > now

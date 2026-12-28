@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Check, ChevronDown, MessageCircle, Target } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
+import { progressOf } from '@/lib/progress'
 import { endDate, targetCheckIns, type Pastel, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
 
@@ -24,6 +25,7 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
   const { completed } = resolution
   const end = endDate(resolution)
   const target = targetCheckIns(resolution)
+  const { stepsDone, stepsTotal } = progressOf(resolution)
 
   return (
     <motion.article
@@ -64,6 +66,9 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
             ) : (
               <>
                 <span className="opacity-70">{end ? t('card.until', { date: formatDate(end) }) : t('card.noHorizon')}</span>
+                {stepsTotal > 0 && (
+                  <span className="tabular-nums opacity-70">{t('goals.count', { done: stepsDone, total: stepsTotal })}</span>
+                )}
                 {target !== null && (
                   <span className="tabular-nums opacity-70">{t('card.checkins', { n: resolution.checkIns, target })}</span>
                 )}
@@ -107,7 +112,7 @@ export function ResolutionCard({ resolution, pastel, selected, onSelect, onToggl
           <p className="mt-3 flex items-start gap-1.5 text-sm leading-snug" style={{ color: pastel.ink }}>
             <Target className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span className="sr-only">{t('goals.label')}:</span>
-            <span className="line-clamp-4 whitespace-pre-line break-words">{goalsPreview(resolution.goals)}</span>
+            <span className="line-clamp-4 min-w-0 whitespace-pre-line break-words">{goalsPreview(resolution.goals)}</span>
           </p>
         ) : (
           <button

@@ -186,7 +186,7 @@ function AddModal({
             id="add-text"
             value={text}
             rows={isTask ? 1 : 3}
-            maxLength={300}
+            maxLength={200}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
@@ -197,6 +197,7 @@ function AddModal({
             placeholder={isTask ? t('add.taskPh') : t('add.resPh')}
             className="resize-none rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3 text-sm text-neutral-900 transition-all duration-300 ease-in-out placeholder:text-neutral-400 focus:border-neutral-400 focus:bg-white focus:outline-none"
           />
+          {!isTask && <p className="text-xs text-neutral-400">{t('add.generic')}</p>}
         </div>
 
         {!isTask && (

@@ -1,19 +1,17 @@
+import { parseSteps, STEPS_MAX_CHARS } from './steps'
+
 export type CoachStep = { title: string; duration: string }
 
-const STEP_PREFIX = '• '
-const GOALS_MAX = 1000
-
 export function existingSteps(goals: string) {
-  return goals
-    .split('\n')
-    .map((line) => line.trim())
+  return parseSteps(goals)
+    // The coach refuses longer ones.
+    .map((s) => s.text.trim().slice(0, 300))
     .filter(Boolean)
-    .map((line) => (line.startsWith(STEP_PREFIX) ? line.slice(STEP_PREFIX.length) : line))
     .slice(0, 40)
 }
 
 export function appendStep(goals: string, step: CoachStep) {
-  const line = `${STEP_PREFIX}${step.title}${step.duration ? ` (${step.duration})` : ''}`
+  const line = `• ${step.title}${step.duration ? ` (${step.duration})` : ''}`
   const next = goals.trim() ? `${goals.trimEnd()}\n${line}` : line
-  return next.length > GOALS_MAX ? null : next
+  return next.length > STEPS_MAX_CHARS ? null : next
 }

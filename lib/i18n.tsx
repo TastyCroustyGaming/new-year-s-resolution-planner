@@ -39,10 +39,10 @@ const DICT = {
   ],
   'landing.cta': ['Choisir ses résolutions', 'Choose your resolutions', 'Vorsätze wählen'],
 
-  'input.idea.0': ['Lire 15 min par jour', 'Read 15 min a day', 'Täglich 15 Min. lesen'],
-  'input.idea.1': ['Apprendre les bases du design', 'Learn the basics of design', 'Design-Grundlagen lernen'],
-  'input.idea.2': ['Courir un 5km', 'Run a 5k', 'Einen 5-km-Lauf schaffen'],
-  'input.idea.3': ['Méditer 5 min chaque matin', 'Meditate 5 min every morning', 'Jeden Morgen 5 Min. meditieren'],
+  'input.idea.0': ['Lire davantage', 'Read more', 'Mehr lesen'],
+  'input.idea.1': ['Faire du sport', 'Exercise', 'Sport treiben'],
+  'input.idea.2': ['Apprendre une langue', 'Learn a language', 'Eine Sprache lernen'],
+  'input.idea.3': ['Prendre soin de moi', 'Look after myself', 'Gut für mich sorgen'],
   'input.example': ['Ex. {idea}…', 'e.g. {idea}…', 'z. B. {idea}…'],
   'input.title': ['Choisissez vos résolutions', 'Choose your resolutions', 'Wählen Sie Ihre Vorsätze'],
   'input.popular': ['Les plus populaires', 'Most popular', 'Am beliebtesten'],
@@ -50,7 +50,7 @@ const DICT = {
   'input.more': ['Afficher 30 autres idées', 'Show 30 more ideas', '30 weitere Ideen anzeigen'],
   'input.less': ['Masquer les autres idées', 'Hide extra ideas', 'Weitere Ideen ausblenden'],
   'input.selected': ['{n} sélectionnée(s)', '{n} selected', '{n} ausgewählt'],
-  'input.hint': ['Une à trois suffisent pour commencer. Vous pourrez en ajouter d’autres plus tard.', 'One to three is enough to start. You can add more later.', 'Ein bis drei reichen für den Anfang. Weitere können Sie später hinzufügen.'],
+  'input.hint': ['Restez général (« Faire du sport »), les détails viendront ensuite. Une à trois résolutions suffisent.', 'Keep it broad (“Exercise”), the details come later. One to three resolutions is enough.', 'Bleiben Sie allgemein („Sport treiben“), die Details folgen später. Ein bis drei Vorsätze reichen.'],
   'input.label': ['Nouvelle résolution', 'New resolution', 'Neuer Vorsatz'],
   'input.remove': ['Supprimer « {text} »', 'Remove "{text}"', '„{text}“ entfernen'],
 
@@ -95,8 +95,8 @@ const DICT = {
 
   'layout.aria': ['Mode d’affichage', 'Display mode', 'Anzeigemodus'],
   'layout.list': ['Vue Liste', 'List view', 'Listenansicht'],
-  'layout.canvas': ['Vue Canva', 'Canvas view', 'Canvas-Ansicht'],
-  'canvas.aria': ['Espace de travail libre', 'Free-form workspace', 'Freier Arbeitsbereich'],
+  'layout.canvas': ['Vue Tableau', 'Board view', 'Tafel-Ansicht'],
+  'canvas.aria': ['Tableau blanc', 'Whiteboard', 'Whiteboard'],
   'canvas.hint': [
     '1 clic pour sélectionner et déplacer • Double-clic pour ouvrir les détails',
     '1 click to select and move • Double-click to open details',
@@ -107,6 +107,8 @@ const DICT = {
   'canvas.zoomOut': ['Dézoomer', 'Zoom out', 'Verkleinern'],
   'canvas.reset': ['Revenir à 100 %', 'Reset to 100%', 'Auf 100 % zurücksetzen'],
   'canvas.fit': ['Recentrer', 'Fit to screen', 'Zentrieren'],
+  'canvas.full': ['Plein écran', 'Full screen', 'Vollbild'],
+  'canvas.exitFull': ['Quitter le plein écran', 'Exit full screen', 'Vollbild verlassen'],
   'canvas.nodeAria': [
     '{title}, glisser pour déplacer, Entrée pour ouvrir',
     '{title}, drag to move, Enter to open',
@@ -114,17 +116,15 @@ const DICT = {
   ],
 
   'goals.title': ['Préciser mes objectifs concrets', 'Define my concrete goals', 'Meine konkreten Ziele festlegen'],
-  'goals.ph': [
-    'Ex. Cuisiner 4 fois par semaine, zéro sucre raffiné en semaine',
-    'e.g. Cook 4 times a week, no refined sugar on weekdays',
-    'z. B. 4-mal pro Woche kochen, unter der Woche kein Industriezucker',
-  ],
-  'goals.hint': [
-    'Le Guide IA adapte ses questions et micro-actions à ces objectifs.',
-    'The AI Guide tailors its questions and micro-actions to these goals.',
-    'Der KI-Guide passt Fragen und Mikro-Aktionen an diese Ziele an.',
-  ],
+  'goals.ph': ['Ajouter une étape, ex. Cuisiner 4 fois par semaine', 'Add a step, e.g. Cook 4 times a week', 'Schritt hinzufügen, z. B. 4-mal pro Woche kochen'],
+  'goals.hint': ['Cochez chaque étape faite : le Bilan suit votre avancement, et le Guide IA s’y adapte.', 'Tick each step once done: the Review tracks your progress, and the AI Guide adapts to it.', 'Haken Sie erledigte Schritte ab: Die Bilanz zeigt Ihren Fortschritt, und der KI-Guide passt sich an.'],
   'goals.label': ['Objectifs', 'Goals', 'Ziele'],
+  'goals.add': ['Ajouter', 'Add', 'Hinzufügen'],
+  'goals.done': ['Étape faite : {step}', 'Step done: {step}', 'Schritt erledigt: {step}'],
+  'goals.remove': ['Supprimer l’étape : {step}', 'Remove step: {step}', 'Schritt entfernen: {step}'],
+  'goals.edit': ['Étape {n}', 'Step {n}', 'Schritt {n}'],
+  'goals.count': ['{done} / {total} étapes', '{done} / {total} steps', '{done} / {total} Schritte'],
+  'goals.full': ['La liste est pleine.', 'The list is full.', 'Die Liste ist voll.'],
 
   'card.task': ['Tâche', 'Task', 'Aufgabe'],
   'card.until': ["Jusqu'au {date}", 'Until {date}', 'Bis {date}'],
@@ -292,11 +292,8 @@ const DICT = {
   'add.taskQ': ['Que voulez-vous faire ?', 'What do you want to do?', 'Was möchten Sie tun?'],
   'add.goal': ['Votre objectif', 'Your goal', 'Ihr Ziel'],
   'add.taskPh': ['Appeler mamie dimanche', 'Call grandma on Sunday', 'Oma am Sonntag anrufen'],
-  'add.resPh': [
-    'Apprendre à cuisiner 10 plats du monde',
-    'Learn to cook 10 dishes from around the world',
-    '10 Gerichte aus aller Welt kochen lernen',
-  ],
+  'add.resPh': ['Apprendre à cuisiner', 'Learn to cook', 'Kochen lernen'],
+  'add.generic': ['Restez général : vous noterez les étapes précises ensuite.', 'Keep it broad: you will note the precise steps afterwards.', 'Bleiben Sie allgemein: Die genauen Schritte notieren Sie danach.'],
   'add.inspire': ['Inspirer', 'Inspire me', 'Inspirieren'],
   'add.inspiring': ['Recherche d’idées…', 'Finding ideas…', 'Ideen werden gesucht…'],
   'add.inspireError': ["Impossible d'obtenir des idées. Réessayez.", "Couldn't get ideas. Try again.", 'Keine Ideen erhalten. Bitte erneut versuchen.'],
@@ -341,8 +338,17 @@ const DICT = {
   'done.success': ['Marquer comme réussie', 'Mark as achieved', 'Als geschafft markieren'],
 
   'bilan.title': ['Bilan', 'Review', 'Bilanz'],
-  'bilan.rate': ['Taux de réussite', 'Success rate', 'Erfolgsquote'],
-  'bilan.completed': ['Complétées', 'Completed', 'Erledigt'],
+  'bilan.progress': ['Avancement', 'Progress', 'Fortschritt'],
+  'bilan.steps': ['Étapes faites', 'Steps done', 'Erledigte Schritte'],
+  'bilan.tasks': ['Tâches faites', 'Tasks done', 'Erledigte Aufgaben'],
+  'bilan.tasksTitle': ['Tâches spontanées', 'Spontaneous tasks', 'Spontane Aufgaben'],
+  'bilan.how': ['L’avancement suit vos étapes cochées ; sans étapes, vos points de suivi.', 'Progress follows your ticked steps; without steps, your check-ins.', 'Der Fortschritt folgt Ihren abgehakten Schritten; ohne Schritte Ihren Check-ins.'],
+  'bilan.empty': ['Ajoutez une résolution pour voir votre avancement.', 'Add a resolution to see your progress.', 'Fügen Sie einen Vorsatz hinzu, um Ihren Fortschritt zu sehen.'],
+  'bilan.done': ['Terminée', 'Completed', 'Erledigt'],
+  'bilan.late': ['Retard : {n} point(s)', 'Behind: {n} check-in(s)', 'Im Rückstand: {n} Check-in(s)'],
+  'bilan.ontrack': ['Dans les temps', 'On track', 'Im Plan'],
+  'bilan.next': ['Prochaine étape', 'Next step', 'Nächster Schritt'],
+  'bilan.addSteps': ['Ajouter des étapes', 'Add steps', 'Schritte hinzufügen'],
   'bilan.checkins': ['Check-ins', 'Check-ins', 'Check-ins'],
 
   'settings.title': ['Paramètres', 'Settings', 'Einstellungen'],
@@ -376,16 +382,8 @@ const DICT = {
   'tour.finish': ['Terminer', 'Finish', 'Fertig'],
 
   'tour.views.title': ['Deux façons de voir vos résolutions', 'Two ways to see your resolutions', 'Zwei Sichtweisen auf Ihre Vorsätze'],
-  'tour.views.body': [
-    'Passez à tout moment de la Vue Liste, un aperçu structuré, à la Vue Canva, un espace spatial façon Figma : zoomez, déplacez une carte d’un simple clic-glissé, et double-cliquez pour ouvrir son détail.',
-    'Switch at any time between List view, a structured overview, and Canvas view, a Figma-style spatial board: zoom, drag a card with a single click, and double-click to open its details.',
-    'Wechseln Sie jederzeit zwischen der Listenansicht, einer strukturierten Übersicht, und der Canvas-Ansicht, einem räumlichen Board wie in Figma: zoomen, Karten per Klick verschieben und per Doppelklick die Details öffnen.',
-  ],
-  'tour.views.tip': [
-    'Liste pour l’ordre, Canva pour l’inspiration : les deux affichent les mêmes résolutions.',
-    'List for order, Canvas for inspiration: both show the same resolutions.',
-    'Liste für Ordnung, Canvas für Inspiration: beide zeigen dieselben Vorsätze.',
-  ],
+  'tour.views.body': ['Passez à tout moment de la Vue Liste, un aperçu structuré, à la Vue Tableau, un tableau blanc : zoomez, déplacez une carte d’un simple clic-glissé, et double-cliquez pour ouvrir son détail.', 'Switch at any time between List view, a structured overview, and Board view, a whiteboard: zoom, drag a card with a single click, and double-click to open its details.', 'Wechseln Sie jederzeit zwischen der Listenansicht, einer strukturierten Übersicht, und der Tafel-Ansicht, einem Whiteboard: zoomen, Karten per Klick verschieben und per Doppelklick die Details öffnen.'],
+  'tour.views.tip': ['Liste pour l’ordre, Tableau pour l’inspiration : les deux affichent les mêmes résolutions.', 'List for order, Board for inspiration: both show the same resolutions.', 'Liste für Ordnung, Tafel für Inspiration: beide zeigen dieselben Vorsätze.'],
 
   'tour.goals.title': ['Précisez vos objectifs', 'Make your goals specific', 'Konkretisieren Sie Ihre Ziele'],
   'tour.goals.body': [

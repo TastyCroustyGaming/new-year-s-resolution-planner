@@ -5,6 +5,7 @@ import type { UIMessage } from 'ai'
 import { AnimatePresence, motion } from 'motion/react'
 import { Sparkles, Trophy, UserPlus, X } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
+import { progressOf } from '@/lib/progress'
 import { endDate, targetCheckIns, type Pastel, type Resolution } from '@/lib/resolutions'
 import { GhostButton } from '../ghost-button'
 import { ChatBox } from './chat-box'
@@ -82,7 +83,8 @@ function Content({
 }: CompletionOverlayProps & { resolution: Resolution; pastel: Pastel }) {
   const { t, formatDate } = useI18n()
   const target = targetCheckIns(resolution)
-  const percent = target ? Math.min(100, Math.round((resolution.checkIns / target) * 100)) : 0
+  // Same figure as in the Bilan tab.
+  const percent = Math.round(progressOf(resolution).ratio * 100)
   const end = endDate(resolution)
   const consent = useAiConsent()
   // Nothing is sent before this click.

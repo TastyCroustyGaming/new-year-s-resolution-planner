@@ -3,7 +3,7 @@
 import { goalsPreview } from '@/lib/goals-preview'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { animate, motion, MotionConfig, useMotionValue } from 'motion/react'
-import { Check, LayoutGrid, Minus, MousePointerClick, Plus, ScanSearch, Target } from 'lucide-react'
+import { Check, LayoutGrid, Maximize2, Minimize2, Minus, MousePointerClick, Plus, ScanSearch, Target } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useI18n, type TKey } from '@/lib/i18n'
 import { effectivePastel, type ColorRules, type Pastel, type Resolution } from '@/lib/resolutions'
@@ -49,6 +49,7 @@ export function CanvasView({ resolutions, colorRules, selectedId, onSelect, onOp
   const [view, setView] = useState<View>({ zoom: 1, x: 0, y: 0 })
   const [smooth, setSmooth] = useState(false)
   const [panning, setPanning] = useState(false)
+  const [full, setFull] = useState(false)
   const viewportRef = useRef<HTMLDivElement>(null)
   const panStart = useRef<{ px: number; py: number; x: number; y: number; moved: boolean } | null>(null)
   const fallback = autoLayout(resolutions)
@@ -104,6 +105,29 @@ export function CanvasView({ resolutions, colorRules, selectedId, onSelect, onOp
     fitOnMount.current()
   }, [])
 
+  const fitRef = useRef(fitToScreen)
+  useEffect(() => {
+    fitRef.current = fitToScreen
+  })
+
+  // Full screen: the page behind stays still, Escape leaves, and the cards are centred again.
+  const wasFull = useRef(false)
+  useEffect(() => {
+    if (!full && !wasFull.current) return
+    wasFull.current = full
+    const frame = requestAnimationFrame(() => fitRef.current())
+    if (!full) return () => cancelAnimationFrame(frame)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFull(false)
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.body.style.overflow = overflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [full])
+
   useEffect(() => {
     const el = viewportRef.current
     if (!el) return
@@ -158,7 +182,12 @@ export function CanvasView({ resolutions, colorRules, selectedId, onSelect, onOp
   const zoom = view.zoom
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-neutral-200/80 bg-white/70 shadow-sm backdrop-blur">
+    <div
+      className={cn(
+        'overflow-hidden bg-white',
+        full ? 'fixed inset-0 z-30' : 'relative rounded-3xl border border-neutral-200/80 shadow-sm',
+      )}
+    >
       <div
         ref={viewportRef}
         role="region"
@@ -168,7 +197,8 @@ export function CanvasView({ resolutions, colorRules, selectedId, onSelect, onOp
         onPointerUp={onBackgroundPointerUp}
         onPointerCancel={onBackgroundPointerUp}
         className={cn(
-          'relative h-[36rem] touch-none select-none overflow-hidden overscroll-none',
+          'relative touch-none select-none overflow-hidden overscroll-none',
+          full ? 'h-dvh' : 'h-[calc(100dvh-6rem)] min-h-[36rem]',
           panning ? 'cursor-grabbing' : 'cursor-grab',
         )}
         style={{
@@ -194,7 +224,10 @@ export function CanvasView({ resolutions, colorRules, selectedId, onSelect, onOp
                 position={positionOf(r)}
                 selected={r.id === selectedId}
                 onSelect={() => onSelect(r.id)}
-                onOpen={() => onOpen(r.id)}
+                onOpen={() => {
+                  setFull(false)
+                  onOpen(r.id)
+                }}
                 onMove={(p) => onUpdate(r.id, { canvasX: p.x, canvasY: p.y })}
               />
             ))}
@@ -202,12 +235,12 @@ export function CanvasView({ resolutions, colorRules, selectedId, onSelect, onOp
         </MotionConfig>
       </div>
 
-      <p className="pointer-events-none absolute bottom-4 left-4 hidden max-w-[calc(100%-18rem)] items-center gap-1.5 truncate rounded-full border border-neutral-200/80 bg-white/90 px-3 py-1.5 text-[11px] text-neutral-500 shadow-sm md:flex">
+      <p className="pointer-events-none absolute left-4 top-4 hidden max-w-[calc(100%-2rem)] items-center gap-1.5 truncate rounded-full border border-neutral-200/80 bg-white/90 px-3 py-1.5 text-[11px] text-neutral-500 shadow-sm md:flex">
         <MousePointerClick className="size-3.5 shrink-0" aria-hidden />
         <span className="truncate">{t('canvas.hint')}</span>
       </p>
 
-      <div className="absolute bottom-4 right-4 flex items-center gap-0.5 rounded-full border border-neutral-200/80 bg-white/95 p-1 shadow-lg shadow-black/5">
+      <div className="absolute bottom-4 left-4 flex items-center gap-0.5 rounded-full sm:left-1/2 sm:-translate-x-1/2 border border-neutral-200/80 bg-white/95 p-1 shadow-lg shadow-black/5">
         <ToolbarButton label={t('canvas.zoomOut')} onClick={() => zoomFromCenter(-0.1)} disabled={zoom <= MIN_ZOOM}>
           <Minus className="size-4" aria-hidden />
         </ToolbarButton>
@@ -232,6 +265,9 @@ export function CanvasView({ resolutions, colorRules, selectedId, onSelect, onOp
         </ToolbarButton>
         <ToolbarButton label={t('canvas.arrange')} onClick={arrange}>
           <LayoutGrid className="size-4" aria-hidden />
+        </ToolbarButton>
+        <ToolbarButton label={t(full ? 'canvas.exitFull' : 'canvas.full')} onClick={() => setFull((f) => !f)}>
+          {full ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
         </ToolbarButton>
       </div>
     </div>
